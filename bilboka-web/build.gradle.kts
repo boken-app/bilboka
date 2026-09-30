@@ -20,9 +20,10 @@ dependencies {
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testImplementation("org.springframework.security:spring-security-test")
 
-    testImplementation("io.mockk:mockk:1.10.6") // Feilet ved nyere versjon
-    testImplementation("com.ninja-squad:springmockk:3.0.1")
+    testImplementation("io.mockk:mockk:1.14.11")
+    testImplementation("com.ninja-squad:springmockk:3.1.2")
     testImplementation("com.squareup.okhttp3:mockwebserver")
+    testImplementation("org.jetbrains.exposed:exposed-core:${bilboka.dependencies.Versions.exposed}")
 }
 
 tasks.getByName<BootJar>("bootJar") {

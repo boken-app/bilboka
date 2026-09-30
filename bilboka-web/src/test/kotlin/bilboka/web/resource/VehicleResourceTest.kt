@@ -1,10 +1,12 @@
 package bilboka.web.resource
 
 import bilboka.core.vehicle.VehicleService
+import bilboka.core.vehicle.domain.Vehicles
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.mockk
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
@@ -58,9 +60,7 @@ class VehicleResourceTest : H2Test() { // TODO burde ikke trenge H2 her.
     @Test
     fun `should return vehicle when ID is valid`() {
         every { vehicleService.getVehicleById(1) } returns mockk(relaxed = true) {
-            every { id } returns mockk(relaxed = true) {
-                every { value } returns 1
-            }
+            every { id } returns EntityID(1, Vehicles)
         }
         every { vehicleService.getAutosysKjoretoydata(any<String>()) } returns mockk(relaxed = true)
         mockMvc.perform(get("/vehicles/1"))

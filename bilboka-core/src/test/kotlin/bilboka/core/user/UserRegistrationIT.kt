@@ -5,7 +5,8 @@ import bilboka.core.user.domain.RegistrationKey
 import bilboka.core.user.domain.User
 import bilboka.core.user.domain.Users
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.core.eq
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows

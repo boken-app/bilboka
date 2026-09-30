@@ -1,8 +1,8 @@
 task stage(dependsOn: ['clean', 'shadowJar'])
 
 task copyToLib(type: Copy) {
-    from "$buildDir/libs"
-    into "$rootProject.buildDir/libs"
+    from shadowJar
+    into rootProject.layout.buildDirectory.dir("libs")
 }
 copyToLib.dependsOn('shadowJar')
 stage.dependsOn(copyToLib)

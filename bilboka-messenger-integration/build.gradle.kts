@@ -20,8 +20,8 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp")
     implementation("com.squareup.okhttp3:logging-interceptor")
 
-    testImplementation("io.mockk:mockk:1.10.6") // Feilet ved nyere versjon
-    testImplementation("com.ninja-squad:springmockk:3.0.1")
+    testImplementation("io.mockk:mockk:1.14.11")
+    testImplementation("com.ninja-squad:springmockk:3.1.2")
     testImplementation("com.squareup.okhttp3:mockwebserver")
 }
 

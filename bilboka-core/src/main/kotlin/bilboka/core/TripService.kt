@@ -4,7 +4,7 @@ import bilboka.core.book.Book
 import bilboka.core.trips.domain.Trip
 import bilboka.core.user.domain.User
 import bilboka.core.vehicle.domain.Vehicle
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 

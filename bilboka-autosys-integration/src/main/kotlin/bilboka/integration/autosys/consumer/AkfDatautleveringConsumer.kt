@@ -30,11 +30,12 @@ class AkfDatautleveringConsumer {
                 .build()
         ).execute().use { response ->
             if (response.isSuccessful) {
-                if (response.code() == 204) {
+                if (response.code == 204) {
                     throw KjoretoydataIngenTreffException("Ingen treff i Autosys på $kjennemerke")
                 }
                 logger.info("Hentet kjøretøydata for $kjennemerke")
-                return response.body()?.string()
+                return response.body.string()
+                    .takeIf { it.isNotBlank() }
                     ?.let { mapper.readValue(it, AutosysKjoretoyResponseDto::class.java) }
                     ?.also { logResponse(it) }
                     ?: throw KjoretoydataFeiletException("Fikk svar men der var det ingen data")
@@ -42,13 +43,13 @@ class AkfDatautleveringConsumer {
                 logger.error(
                     String.format(
                         "Hent kjøretøydata for $kjennemerke gikk ikke ok. Status: %s - %s",
-                        response.code(),
-                        response.body()?.string()
+                        response.code,
+                        response.body.string()
                     )
                 )
                 throw KjoretoydataFeiletException(
-                    "Feilrespons fra kjøretøydata (${response.code()}). ${
-                        response.body()?.string()
+                    "Feilrespons fra kjøretøydata (${response.code}). ${
+                        response.body.string()
                     }"
                 )
             }

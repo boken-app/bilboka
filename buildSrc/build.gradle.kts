@@ -8,17 +8,11 @@ repositories {
 }
 
 dependencies {
-    /* Depend on the kotlin plugin, since we want to access it in our plugin */
-    implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.10")
-
-    /* Depend on the default Gradle API's since we want to build a custom plugin */
-    implementation(gradleApi())
-    implementation(localGroovy())
+    /* Depend on the kotlin plugins, since we want to access them in our plugin */
+    implementation("org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.20")
+    implementation("org.jetbrains.kotlin:kotlin-allopen:2.4.20")
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile> {
-    kotlinOptions {
-        freeCompilerArgs = listOf("-Xjsr305=strict")
-        jvmTarget = "17"
-    }
+kotlin {
+    jvmToolchain(17)
 }

@@ -24,11 +24,11 @@ dependencies {
 	implementation(project(":bilboka-autosys-integration"))
 	implementation(project(":bilboka-web"))
 
-	implementation("org.postgresql:postgresql:42.7.7")
+    implementation("org.postgresql:postgresql:42.7.13")
 	implementation("org.flywaydb:flyway-core")
 
-	testImplementation("com.ninja-squad:springmockk:3.0.1")
-	testImplementation("io.mockk:mockk:1.10.6")
+    testImplementation("com.ninja-squad:springmockk:3.1.2")
+    testImplementation("io.mockk:mockk:1.14.11")
 }
 
 application {

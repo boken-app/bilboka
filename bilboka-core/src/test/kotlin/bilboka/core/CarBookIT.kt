@@ -13,7 +13,7 @@ import bilboka.core.vehicle.domain.Vehicle
 import bilboka.integration.autosys.AutosysProperties
 import bilboka.integration.autosys.consumer.AkfDatautleveringConsumer
 import org.assertj.core.api.Assertions.assertThat
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired

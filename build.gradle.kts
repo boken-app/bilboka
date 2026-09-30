@@ -1,10 +1,10 @@
 plugins {
     kotlin("jvm")
-    kotlin("plugin.spring") version "1.7.10" apply false
+    kotlin("plugin.spring") apply false
 
     id("org.springframework.boot") version "2.6.3" apply false
 
-    id("com.github.johnrengelman.shadow") version "8.1.0"
+    id("com.gradleup.shadow") version "8.3.11"
 }
 
 kotlin {
@@ -61,6 +61,6 @@ allprojects {
 
 subprojects {
     // Heroku
-    apply(plugin = "com.github.johnrengelman.shadow")
+    apply(plugin = "com.gradleup.shadow")
     apply(from = file("$rootDir/gradle/heroku/stage.gradle"))
 }

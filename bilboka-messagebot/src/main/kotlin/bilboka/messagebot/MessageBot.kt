@@ -8,7 +8,7 @@ import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.commands.*
 import bilboka.messagebot.commands.common.ChatCommand
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
@@ -69,7 +69,10 @@ class MessageBot {
         try {
             val conversation = findConversationOrInitiateNew(senderID)
             conversation.validate(message)
-            transaction(Connection.TRANSACTION_SERIALIZABLE, 2) { runCommands(message, conversation) }
+            transaction(transactionIsolation = Connection.TRANSACTION_SERIALIZABLE) {
+                maxAttempts = 2
+                runCommands(message, conversation)
+            }
         } catch (e: StopRepeatingYourselfException) {
             botMessenger.sendMessage(
                 "Nå sendte du det samme to ganger. 🧐 Om det var meningen, send på nytt etter 10 sekunder.",

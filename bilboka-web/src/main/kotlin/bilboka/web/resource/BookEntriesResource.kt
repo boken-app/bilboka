@@ -3,8 +3,8 @@ package bilboka.web.resource
 import bilboka.client.BookEntryDto
 import bilboka.core.vehicle.VehicleService
 import bilboka.web.converter.EntryConverter.toDto
-import org.jetbrains.exposed.dao.exceptions.EntityNotFoundException
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.dao.exceptions.EntityNotFoundException
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable

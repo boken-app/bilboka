@@ -7,7 +7,7 @@ import bilboka.core.vehicle.domain.normaliserTegnkombinasjon
 import bilboka.integration.autosys.consumer.AkfDatautleveringConsumer
 import bilboka.integration.autosys.dto.Kjoretoydata
 import bilboka.integration.autosys.dto.PeriodiskKjoretoyKontroll
-import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.springframework.stereotype.Service
 
 @Service

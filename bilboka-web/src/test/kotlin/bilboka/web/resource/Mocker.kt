@@ -4,7 +4,7 @@ import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EntryType
 import io.mockk.every
 import io.mockk.mockk
-import org.jetbrains.exposed.sql.SizedIterable
+import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import java.time.Instant
 import java.time.LocalDateTime
 
