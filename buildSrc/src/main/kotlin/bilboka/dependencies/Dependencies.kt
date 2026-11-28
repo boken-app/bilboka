@@ -5,6 +5,8 @@ import org.springframework.boot.gradle.plugin.SpringBootPlugin
 object Versions {
     // Spring Boot-versjonen settes i buildSrc/build.gradle.kts (spring-boot-gradle-plugin)
 
+    const val java = 25 // Husk system.properties (Heroku) og CI
+
     const val kotlin = "2.4.20"
 
     const val exposed = "1.5.0"

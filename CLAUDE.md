@@ -4,11 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Bilboka ("car book") collects data about vehicles (fuel, maintenance, service, PKK/EU-kontroll, trips) through a Facebook Messenger chat bot, and exposes the data through a small authenticated REST API. Kotlin + Spring Boot 4.2, JDK 17, Gradle multi-module. User-facing text, commit messages and many identifiers/comments are in Norwegian.
+Bilboka ("car book") collects data about vehicles (fuel, maintenance, service, PKK/EU-kontroll, trips) through a Facebook Messenger chat bot, and exposes the data through a small authenticated REST API. Kotlin + Spring Boot 4.2, Java 25, Gradle 9 multi-module. User-facing text, commit messages and many identifiers/comments are in Norwegian.
 
 ## Commands
 
-Use the root Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows). Each module also contains its own (outdated) wrapper; ignore those, builds are driven from the root. The build needs JDK 17. If the default `java` is older, set `JAVA_HOME` to a JDK 17 (e.g. `~/.jdks/corretto-17.0.6`).
+Use the root Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows). Each module also contains its own (outdated) wrapper; ignore those, builds are driven from the root. Gradle itself needs JDK 17+ to run (if the default `java` is older, set `JAVA_HOME`, e.g. `~/.jdks/corretto-17.0.6`). Compilation and tests use a Java 25 toolchain, which Gradle downloads automatically (foojay resolver in `settings.gradle.kts`) if it isn't installed.
+
+The Java version is set in `Versions.java` (`buildSrc/.../dependencies/Dependencies.kt`) and applied to all projects as a toolchain in the root `build.gradle.kts`. When changing it, also update `system.properties` (Heroku runtime, and the JDK Heroku runs Gradle on, so the Gradle version must support it) and the JDK in `.github/workflows/build.yml`.
 
 - Build + all tests (what CI runs): `./gradlew build`
 - Tests for one module: `./gradlew :bilboka-messagebot:test`
@@ -31,8 +33,7 @@ Dependency direction (bottom → top):
 
 `buildSrc` defines the `bilboka.plugin` Gradle plugin applied by every module (Spring Boot, Kotlin Spring, dependency-management plugins, and common deps like Spring Boot starter, JUnit, logback). Shared versions live in `buildSrc/src/main/kotlin/bilboka/dependencies/Dependencies.kt`.
 
-The Spring Boot version is set in exactly one place: the `spring-boot-gradle-plugin` dependency in `buildSrc/build.gradle.kts`. The BOM coordinates (`Libs.springbootDependencies`) are derived from it via `SpringBootPlugin.BOM_COORDINATES`. Prefer leaving library versions to the Boot BOM (JUnit, H2, Flyway, Postgres driver, Jackson). The dependency-management plugin forces BOM versions onto transitive dependencies, so overriding a BOM-managed library needs its BOM property set (e.g. `project.extensions.extraProperties["h2.version"]` in `BilbokaPlugin.kt`), not just a version on the artifact. OkHttp is not managed by Boot 4 and comes from its own BOM (`Libs.okHttp`). flying-saucer stays on 9.x because 10.x needs Java 21 and the runtime is Java 17 (`system.properties`).
-
+The Spring Boot version is set in exactly one place: the `spring-boot-gradle-plugin` dependency in `buildSrc/build.gradle.kts`. The BOM coordinates (`Libs.springbootDependencies`) are derived from it via `SpringBootPlugin.BOM_COORDINATES`. Prefer leaving library versions to the Boot BOM (JUnit, H2, Flyway, Postgres driver, Jackson). The dependency-management plugin forces BOM versions onto transitive dependencies, so overriding a BOM-managed library needs its BOM property set (e.g. `project.extensions.extraProperties["h2.version"]` in `BilbokaPlugin.kt`), not just a version on the artifact. OkHttp is not managed by Boot 4 and comes from its own BOM (`Libs.okHttp`).
 Boot 4 specifics worth knowing:
 - Starters are modular: `spring-boot-starter-webmvc` (not `-web`), `spring-boot-starter-flyway` (plain `flyway-core` no longer triggers auto-configuration) plus `flyway-database-postgresql`, and test starters like `spring-boot-starter-webmvc-test` / `spring-boot-starter-security-test`. Test slice annotations live in e.g. `org.springframework.boot.webmvc.test.autoconfigure`.
 - Spring's own JSON handling is Jackson 3 (`tools.jackson.*`, Kotlin module `tools.jackson.module:jackson-module-kotlin`). Annotations are still `com.fasterxml.jackson.annotation.*`.
