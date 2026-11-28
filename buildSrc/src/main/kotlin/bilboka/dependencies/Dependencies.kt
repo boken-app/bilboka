@@ -9,11 +9,11 @@ object Versions {
 
     const val kotlin = "2.4.20"
 
-    const val exposed = "1.5.0"
-    const val okHttp = "5.5.0" // Ikke lenger styrt av Spring Boot BOM
+    const val exposed = "1.6.1"
+    const val okHttp = "5.5.1" // Ikke lenger styrt av Spring Boot BOM
 
     const val springMockk = "5.0.1"
-    const val mockk = "1.14.11"
+    const val mockk = "1.14.12"
 }
 
 object Libs {
