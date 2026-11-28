@@ -7,8 +7,6 @@ object Versions {
 
     const val java = 25 // Husk system.properties (Heroku) og CI
 
-    const val kotlin = "2.4.20"
-
     const val exposed = "1.6.1"
     const val okHttp = "5.5.1" // Ikke lenger styrt av Spring Boot BOM
 
