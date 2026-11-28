@@ -28,7 +28,7 @@ dependencies {
     implementation("org.thymeleaf:thymeleaf:3.1.5.RELEASE")
 //    implementation("org.thymeleaf:thymeleaf-spring5:3.1.1.RELEASE")
 //    implementation("org.thymeleaf.extras:thymeleaf-extras-java8time:3.0.4.RELEASE")
-    implementation("org.xhtmlrenderer:flying-saucer-pdf:9.13.3")
+    implementation("org.xhtmlrenderer:flying-saucer-pdf:10.8.0")
 
     implementation(project(":bilboka-autosys-integration"))
 

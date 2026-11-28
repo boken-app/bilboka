@@ -1,14 +1,8 @@
+import bilboka.dependencies.Versions
+
 plugins {
     kotlin("jvm")
     kotlin("plugin.spring") apply false
-}
-
-kotlin {
-    jvmToolchain(17)
-}
-
-java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(17))
 }
 
 allprojects {
@@ -18,13 +12,15 @@ allprojects {
         mavenCentral()
     }
 
-    tasks.withType<JavaCompile> {
-        sourceCompatibility = "17"
-        targetCompatibility = "17"
+    // Java-versjonen settes i Versions.java. Kotlin-pluginen følger Java-toolchainen.
+    extensions.configure<JavaPluginExtension> {
+        toolchain.languageVersion.set(JavaLanguageVersion.of(Versions.java))
     }
 
     tasks.withType<Test> {
         useJUnitPlatform()
+        // ByteBuddy (via MockK) bruker sun.misc.Unsafe, som gir advarsler fra JDK 24+
+        jvmArgs("--sun-misc-unsafe-memory-access=allow")
     }
 
     // FIX KAPT incapacity to find the right variant

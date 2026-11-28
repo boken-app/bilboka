@@ -16,6 +16,3 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-gradle-plugin:4.2.0")
 }
 
-kotlin {
-    jvmToolchain(17)
-}

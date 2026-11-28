@@ -1,3 +1,8 @@
+plugins {
+    // Laster ned riktig JDK automatisk hvis den mangler lokalt (se Versions.java)
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 rootProject.name = "bilboka"
 
 include("bilboka-core")
