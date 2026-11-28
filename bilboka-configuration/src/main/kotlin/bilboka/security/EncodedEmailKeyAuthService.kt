@@ -8,6 +8,7 @@ import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.authority.AuthorityUtils
 import org.springframework.stereotype.Service
+import java.security.GeneralSecurityException
 import java.security.KeyFactory
 import java.security.PrivateKey
 import java.security.spec.PKCS8EncodedKeySpec
@@ -28,6 +29,9 @@ class EncodedEmailKeyAuthService(
     lateinit var privateKeyProp: String
     private val privateKeyEnv = System.getenv("WEB_PRIVATE_KEY")
 
+    fun hasApiKey(request: HttpServletRequest): Boolean =
+        !request.getHeader(AUTH_TOKEN_HEADER).isNullOrBlank()
+
     fun getAuthentication(request: HttpServletRequest): ApiKeyAuthentication {
         val token = request.getHeader(AUTH_TOKEN_HEADER)
         val decodedEmail = token?.let { decodeTokenToEmail(it) }
@@ -38,17 +42,20 @@ class EncodedEmailKeyAuthService(
     }
 
     private fun decodeTokenToEmail(token: String): String? {
-        val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
-            .apply { init(Cipher.DECRYPT_MODE, privateKey()) }
-
-        val decodedBytes = Base64.getDecoder().decode(token)
-        val decryptedBytes = cipher.doFinal(decodedBytes)
+        val decryptedBytes = try {
+            val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
+                .apply { init(Cipher.DECRYPT_MODE, privateKey()) }
+            cipher.doFinal(Base64.getDecoder().decode(token.trim()))
+        } catch (e: IllegalArgumentException) { // Ikke gyldig Base64
+            throw BadCredentialsException("API key is not valid Base64", e)
+        } catch (e: GeneralSecurityException) { // Kan ikke dekrypteres med vår nøkkel
+            throw BadCredentialsException("API key could not be decrypted", e)
+        }
 
         return String(decryptedBytes)
-            .also { log.info("Dekryptert token: {}", it) }
             .getAsEmail()
             .also {
-                if (it != null) log.info("Dekryptert token til epost {}", it)
+                if (it != null) log.debug("Dekryptert token til epost {}", it)
                 else log.info("Dekryptert token er ikke en gyldig epost")
             }
     }

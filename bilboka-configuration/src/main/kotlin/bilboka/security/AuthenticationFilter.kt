@@ -26,18 +26,26 @@ class AuthenticationFilter : OncePerRequestFilter() {
         filterChain: FilterChain
     ) {
         try {
-            encodedEmailKeyAuthService.getAuthentication(request).let {
-                SecurityContextHolder.getContext().authentication = it
-            }
-            filterChain.doFilter(request, httpResponse)
-        } catch (e: AccessDeniedException) {
-            log.error("Access denied", e)
-            throw e
-        } catch (e: BadCredentialsException) {
-            log.error("Authentication failed", e)
+            authenticate(request)
             filterChain.doFilter(request, httpResponse)
         } finally {
             SecurityContextHolder.clearContext()
+        }
+    }
+
+    private fun authenticate(request: HttpServletRequest) {
+        if (!encodedEmailKeyAuthService.hasApiKey(request)) {
+            // Vanlig for åpne stier (f.eks. webhook fra Facebook). Forespørselen går videre uautentisert,
+            // og Spring Security gir 401 dersom stien krever innlogging.
+            return
+        }
+        try {
+            SecurityContextHolder.getContext().authentication = encodedEmailKeyAuthService.getAuthentication(request)
+        } catch (e: AccessDeniedException) {
+            log.warn("Access denied for ${request.requestURI}: ${e.message}")
+            throw e
+        } catch (e: BadCredentialsException) {
+            log.warn("Authentication failed for ${request.requestURI}: ${e.message}")
         }
     }
 }

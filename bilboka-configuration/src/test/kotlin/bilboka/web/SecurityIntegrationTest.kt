@@ -132,6 +132,45 @@ class SecurityIntegrationTest : H2Test() {
     }
 
     @Test
+    fun `test get vehicles key not base64`() {
+        mockMvc.perform(
+            get("/vehicles")
+                .header("X-API-KEY", "dette er ikke base64!")
+                .accept(MediaType.APPLICATION_JSON)
+        )
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `test get vehicles key not encrypted with our key`() {
+        mockMvc.perform(
+            get("/vehicles")
+                .header("X-API-KEY", Base64.getEncoder().encodeToString("some.test@mail.com".toByteArray()))
+                .accept(MediaType.APPLICATION_JSON)
+        )
+            .andExpect(status().isUnauthorized)
+    }
+
+    @Test
+    fun `test open path no key`() {
+        mockMvc.perform(
+            get("/vehicles/sample")
+                .accept(MediaType.APPLICATION_JSON)
+        )
+            .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `test open path invalid key`() {
+        mockMvc.perform(
+            get("/vehicles/sample")
+                .header("X-API-KEY", "dette er ikke base64!")
+                .accept(MediaType.APPLICATION_JSON)
+        )
+            .andExpect(status().isOk)
+    }
+
+    @Test
     @Disabled("Disse gir også 401 for some reason")
     fun `test get vehicle some valid email with no user`() {
         mockMvc.perform(
