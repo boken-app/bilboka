@@ -51,11 +51,11 @@ class SecurityConfig {
             }
             .exceptionHandling {
                 it.accessDeniedHandler { request, response, ex ->
-                    logger.error("Access Denied: ${request.requestURI}", ex)
+                    logger.warn("Access Denied: ${request.requestURI} (${ex.message})")
                     response.sendError(HttpServletResponse.SC_FORBIDDEN, "Forbidden")
                 }
                 it.authenticationEntryPoint { request, response, ex ->
-                    logger.error("Authentication Failed: ${request.requestURI}", ex)
+                    logger.warn("Authentication Failed: ${request.requestURI} (${ex.message})")
                     response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized")
                 }
             }
