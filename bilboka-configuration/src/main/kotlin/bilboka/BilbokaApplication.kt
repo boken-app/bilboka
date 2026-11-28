@@ -4,10 +4,17 @@ import org.jetbrains.exposed.v1.jdbc.Database
 import org.slf4j.LoggerFactory
 import org.springframework.boot.SpringApplication
 import org.springframework.boot.autoconfigure.SpringBootApplication
+import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration
+import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 import org.springframework.scheduling.annotation.EnableScheduling
 import java.net.URI
 
-@SpringBootApplication(exclude = [org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration::class])
+@SpringBootApplication(
+    exclude = [
+        SecurityAutoConfiguration::class,
+        UserDetailsServiceAutoConfiguration::class, // Autentisering skjer i AuthenticationFilter, ingen innebygde brukere
+    ]
+)
 @EnableScheduling
 class BilbokaApplication
 

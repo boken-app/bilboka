@@ -10,11 +10,12 @@ val springBootStarter = "org.springframework.boot:spring-boot-starter"
 val springBootStarterJdbc = "org.springframework.boot:spring-boot-starter-jdbc"
 val springBootStarterTest = "org.springframework.boot:spring-boot-starter-test"
 
-val jUnitApi = "org.junit.jupiter:junit-jupiter-api:${Versions.jUnitJupiter}"
-val jUnitEngine = "org.junit.jupiter:junit-jupiter-engine:${Versions.jUnitJupiter}"
-val jUnitParams = "org.junit.jupiter:junit-jupiter-params:${Versions.jUnitJupiter}"
-val jUnitPlatformCommons = "org.junit.platform:junit-platform-commons:${Versions.jUnitPlatform}"
-val jUnitPlatformLauncher = "org.junit.platform:junit-platform-launcher:${Versions.jUnitPlatform}"
+// Versjoner styres av Spring Boot BOM
+val jUnitApi = "org.junit.jupiter:junit-jupiter-api"
+val jUnitEngine = "org.junit.jupiter:junit-jupiter-engine"
+val jUnitParams = "org.junit.jupiter:junit-jupiter-params"
+val jUnitPlatformCommons = "org.junit.platform:junit-platform-commons"
+val jUnitPlatformLauncher = "org.junit.platform:junit-platform-launcher"
 
 val kotlinStandardLibrary = "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${Versions.kotlin}"
 
@@ -27,9 +28,6 @@ internal fun Project.configureDependencies() = dependencies {
     add("implementation", springBootStarterJdbc)
     add("implementation", kotlinStandardLibrary)
     add("implementation", kotlinReflect)
-
-    add("implementation", Libs.springbootGradle)
-    add("implementation", Libs.springbootDependencies)
 
     add("api", platform(Libs.springbootDependencies))
 

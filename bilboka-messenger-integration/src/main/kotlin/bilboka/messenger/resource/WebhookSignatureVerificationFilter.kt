@@ -1,7 +1,6 @@
 package bilboka.messenger.resource
 
 import bilboka.messenger.MessengerProperties
-import org.apache.commons.codec.binary.Hex
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
@@ -10,11 +9,12 @@ import org.springframework.util.StreamUtils
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.filter.OncePerRequestFilter
 import java.security.InvalidKeyException
+import java.util.HexFormat
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
-import javax.servlet.FilterChain
-import javax.servlet.http.HttpServletRequest
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.FilterChain
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 
 @Component
 class WebhookSignatureVerificationFilter : OncePerRequestFilter() {
@@ -60,7 +60,7 @@ fun ByteArray.hash(key: String): String {
     val secretKeySpec = SecretKeySpec(key.toByteArray(), "HmacSHA256")
     val mac = Mac.getInstance("HmacSHA256")
     mac.init(secretKeySpec)
-    return Hex.encodeHexString(mac.doFinal(this))
+    return HexFormat.of().formatHex(mac.doFinal(this))
 }
 
 @ResponseStatus(HttpStatus.FORBIDDEN)

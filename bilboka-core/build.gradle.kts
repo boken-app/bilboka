@@ -34,7 +34,7 @@ dependencies {
 
     runtimeOnly("com.h2database:h2")
 
-    testImplementation("io.mockk:mockk:1.14.11")
+    testImplementation(bilboka.dependencies.Libs.mockk)
 }
 
 tasks.getByName<BootJar>("bootJar") {

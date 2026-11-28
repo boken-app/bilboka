@@ -9,7 +9,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.config.http.SessionCreationPolicy
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter
-import javax.servlet.http.HttpServletResponse
+import jakarta.servlet.http.HttpServletResponse
 
 
 @Configuration
@@ -25,17 +25,25 @@ class SecurityConfig {
     @Bean
     fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
         http
-            .csrf()
-            //.disable()
-            .ignoringAntMatchers("/webhook")
-            .and()
+            .csrf {
+                it.ignoringRequestMatchers("/webhook")
+            }
             .addFilterBefore(
                 authenticationFilter,
                 UsernamePasswordAuthenticationFilter::class.java
             )
-            .authorizeRequests {
-                it.antMatchers("/", "/webhook", "/privacy", "/**/sample").permitAll()
-                it.antMatchers("/vehicles/**").authenticated()
+            .authorizeHttpRequests {
+                it.requestMatchers(
+                    "/",
+                    "/webhook",
+                    "/privacy",
+                    "/vehicles/sample",
+                    "/vehicles/*/sample",
+                    "/vehicles/*/entries/sample",
+                    "/vehicles/*/datapoints/sample",
+                    // Feilsider: ellers blir f.eks. sendError(400) fra webhook-filteret til 401
+                    "/error",
+                ).permitAll()
                 it.anyRequest().authenticated()
             }
             .sessionManagement {
