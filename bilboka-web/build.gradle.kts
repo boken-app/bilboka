@@ -14,14 +14,14 @@ dependencies {
     implementation(project(":bilboka-client"))
 
     implementation("org.springframework.boot:spring-boot-starter-security")
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
-    testImplementation("org.springframework.boot:spring-boot-starter-test")
-    testImplementation("org.springframework.security:spring-security-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 
-    testImplementation("io.mockk:mockk:1.14.11")
-    testImplementation("com.ninja-squad:springmockk:3.1.2")
+    testImplementation(bilboka.dependencies.Libs.mockk)
+    testImplementation(bilboka.dependencies.Libs.springMockk)
     testImplementation("com.squareup.okhttp3:mockwebserver")
     testImplementation("org.jetbrains.exposed:exposed-core:${bilboka.dependencies.Versions.exposed}")
 }

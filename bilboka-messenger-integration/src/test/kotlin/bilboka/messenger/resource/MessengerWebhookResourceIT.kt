@@ -6,23 +6,21 @@ import bilboka.messenger.consumer.MessengerSendAPIConsumer
 import bilboka.messenger.dto.*
 import bilboka.messenger.resource.MessengerWebhookConfig.WEBHOOK_URL
 import bilboka.messenger.service.FacebookMessageHandler
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import com.ninjasquad.springmockk.MockkBean
-import com.ninjasquad.springmockk.SpykBean
+import com.ninjasquad.springmockk.MockkSpyBean
 import io.mockk.*
-import org.apache.commons.codec.binary.Hex
+import java.util.HexFormat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.junit.runner.RunWith
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.MediaType
 import org.springframework.test.context.ContextConfiguration
-import org.springframework.test.context.junit4.SpringRunner
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActions
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -33,7 +31,6 @@ import java.util.Collections.emptyList
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-@RunWith(SpringRunner::class)
 @WebMvcTest(
     MockMvc::class, properties = [
         "messenger.verify-token = detteerettesttoken",
@@ -49,7 +46,7 @@ internal class MessengerWebhookResourceIT {
     @MockkBean
     lateinit var messageBot: MessageBot
 
-    @SpykBean
+    @MockkSpyBean
     lateinit var facebookMessageHandler: FacebookMessageHandler
 
     @Autowired
@@ -397,7 +394,7 @@ internal class MessengerWebhookResourceIT {
 
     fun asJsonString(obj: Any): String {
         return try {
-            ObjectMapper().writeValueAsString(obj)
+            jacksonObjectMapper().writeValueAsString(obj)
         } catch (e: Exception) {
             throw RuntimeException(e)
         }
@@ -407,7 +404,7 @@ internal class MessengerWebhookResourceIT {
         val secretKeySpec = SecretKeySpec(key.toByteArray(), "HmacSHA256")
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(secretKeySpec)
-        return Hex.encodeHexString(mac.doFinal(this.toByteArray()))
+        return HexFormat.of().formatHex(mac.doFinal(this.toByteArray()))
     }
 
     @Configuration

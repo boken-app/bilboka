@@ -1,20 +1,21 @@
 package bilboka.integration.autosys.consumer
 
 import bilboka.integration.autosys.dto.AutosysKjoretoyResponseDto
-import com.fasterxml.jackson.databind.DeserializationFeature
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
+import tools.jackson.databind.DeserializationFeature
+import tools.jackson.module.kotlin.jacksonMapperBuilder
 
 @Component
 class AkfDatautleveringConsumer {
     private val logger = LoggerFactory.getLogger(javaClass)
-    private val mapper = jacksonObjectMapper()
-        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
-        .registerModule(JavaTimeModule())
+
+    // Jackson 3 har java.time-støtte innebygd
+    private val mapper = jacksonMapperBuilder()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .build()
 
     private val client = OkHttpClient()
 

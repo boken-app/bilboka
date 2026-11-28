@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Bilboka ("car book") collects data about vehicles (fuel, maintenance, service, PKK/EU-kontroll, trips) through a Facebook Messenger chat bot, and exposes the data through a small authenticated REST API. Kotlin + Spring Boot 2.6, JDK 17, Gradle multi-module. User-facing text, commit messages and many identifiers/comments are in Norwegian.
+Bilboka ("car book") collects data about vehicles (fuel, maintenance, service, PKK/EU-kontroll, trips) through a Facebook Messenger chat bot, and exposes the data through a small authenticated REST API. Kotlin + Spring Boot 4.2, JDK 17, Gradle multi-module. User-facing text, commit messages and many identifiers/comments are in Norwegian.
 
 ## Commands
 
@@ -13,9 +13,9 @@ Use the root Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows). Each mod
 - Build + all tests (what CI runs): `./gradlew build`
 - Tests for one module: `./gradlew :bilboka-messagebot:test`
 - Single test class / method: `./gradlew :bilboka-messagebot:test --tests "bilboka.messagebot.ServiceAdderTest"` (append `.methodName` or use wildcards)
-- Heroku build: `./gradlew stage` (shadowJar; `Procfile` runs `bilboka-configuration/build/libs/bilboka-configuration-0.0.1-SNAPSHOT-all.jar`)
+- Heroku build: `./gradlew stage` (Spring Boot `bootJar` of `bilboka-configuration`; `Procfile` runs `bilboka-configuration/build/libs/bilboka-configuration-0.0.1-SNAPSHOT.jar`). Don't reintroduce Shadow: Boot 4 spreads auto-configuration over many jars whose `META-INF/spring/*.imports` files a shadow jar would clobber.
 
-Running the app requires env vars: `DATABASE_URL` (Postgres URI, parsed in `BilbokaApplication.kt`), `PORT`, `MESSENGER_*`, `AKF_DATAUTLEVERING_URL`, `AUTOSYS_APIKEY`, `WEB_PRIVATE_KEY` (see `bilboka-configuration/src/main/resources/application.properties`).
+Running the app requires env vars: `DATABASE_URL` (Postgres URI, parsed in `BilbokaApplication.kt` for Exposed), the Spring DataSource env vars Flyway migrates against (e.g. `SPRING_DATASOURCE_URL`, set on Heroku), `PORT`, `MESSENGER_*`, `AKF_DATAUTLEVERING_URL`, `AUTOSYS_APIKEY`, `WEB_PRIVATE_KEY` (see `bilboka-configuration/src/main/resources/application.properties`).
 
 ## Module architecture
 
@@ -31,7 +31,12 @@ Dependency direction (bottom → top):
 
 `buildSrc` defines the `bilboka.plugin` Gradle plugin applied by every module (Spring Boot, Kotlin Spring, dependency-management plugins, and common deps like Spring Boot starter, JUnit, logback). Shared versions live in `buildSrc/src/main/kotlin/bilboka/dependencies/Dependencies.kt`.
 
-Spring Boot is deliberately held at 2.6.3. The Spring dependency-management plugin forces Boot BOM versions onto transitive dependencies, so upgrading a BOM-managed library (JUnit, OkHttp, H2, Flyway) requires overriding its BOM property in `BilbokaPlugin.kt`. A version in a `platform(...)` or on a single artifact is not enough. Constraints while on Boot 2.6: Gradle must stay on 8.x, Shadow on 8.3.x, Flyway on 8.5.x, and flying-saucer on 9.x (10.x needs Java 21; runtime is Java 17 per `system.properties`).
+The Spring Boot version is set in exactly one place: the `spring-boot-gradle-plugin` dependency in `buildSrc/build.gradle.kts`. The BOM coordinates (`Libs.springbootDependencies`) are derived from it via `SpringBootPlugin.BOM_COORDINATES`. Prefer leaving library versions to the Boot BOM (JUnit, H2, Flyway, Postgres driver, Jackson). The dependency-management plugin forces BOM versions onto transitive dependencies, so overriding a BOM-managed library needs its BOM property set (e.g. `project.extensions.extraProperties["h2.version"]` in `BilbokaPlugin.kt`), not just a version on the artifact. OkHttp is not managed by Boot 4 and comes from its own BOM (`Libs.okHttp`). flying-saucer stays on 9.x because 10.x needs Java 21 and the runtime is Java 17 (`system.properties`).
+
+Boot 4 specifics worth knowing:
+- Starters are modular: `spring-boot-starter-webmvc` (not `-web`), `spring-boot-starter-flyway` (plain `flyway-core` no longer triggers auto-configuration) plus `flyway-database-postgresql`, and test starters like `spring-boot-starter-webmvc-test` / `spring-boot-starter-security-test`. Test slice annotations live in e.g. `org.springframework.boot.webmvc.test.autoconfigure`.
+- Spring's own JSON handling is Jackson 3 (`tools.jackson.*`, Kotlin module `tools.jackson.module:jackson-module-kotlin`). Annotations are still `com.fasterxml.jackson.annotation.*`.
+- `SecurityConfig` uses `authorizeHttpRequests`, which also guards error dispatches, so `/error` must stay in the `permitAll` list or `sendError(400)` from filters turns into 401. Spring path patterns don't allow `**` in the middle of a pattern, so list sample endpoints explicitly.
 
 ### Database
 
@@ -50,4 +55,4 @@ Spring Boot is deliberately held at 2.6.3. The Spring dependency-management plug
 
 ### Tests
 
-JUnit + MockK and springmockk (3.x is the last line for Boot 2). Naming convention: `*Test` for unit tests with mocks (e.g. messagebot tests extend `AbstractMessageBotTest`), `*IT` for tests against H2.
+JUnit 6 + MockK and springmockk 5.x (`@MockkBean`, `@MockkSpyBean`; the old `@SpykBean` is gone). Naming convention: `*Test` for unit tests with mocks (e.g. messagebot tests extend `AbstractMessageBotTest`), `*IT` for tests against H2.

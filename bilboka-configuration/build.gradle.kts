@@ -5,7 +5,6 @@ plugins {
 	application
 
 	id("bilboka.plugin")
-//	id("org.flywaydb.flyway") version "9.8.1"
 }
 
 group = "bilboka"
@@ -24,13 +23,26 @@ dependencies {
 	implementation(project(":bilboka-autosys-integration"))
 	implementation(project(":bilboka-web"))
 
-    implementation("org.postgresql:postgresql:42.7.13")
-	implementation("org.flywaydb:flyway-core")
+	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+	implementation("org.springframework.boot:spring-boot-starter-security")
 
-    testImplementation("com.ninja-squad:springmockk:3.1.2")
-    testImplementation("io.mockk:mockk:1.14.11")
+	implementation("org.postgresql:postgresql")
+	implementation("org.springframework.boot:spring-boot-starter-flyway")
+	implementation("org.flywaydb:flyway-database-postgresql")
+
+	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+	testImplementation(Libs.springMockk)
+	testImplementation(Libs.mockk)
 }
 
 application {
 	mainClass.set("bilboka.BilbokaApplicationKt")
 }
+
+springBoot {
+	mainClass.set("bilboka.BilbokaApplicationKt")
+}
+
+// Heroku
+apply(from = file("$rootDir/gradle/heroku/stage.gradle"))

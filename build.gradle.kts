@@ -1,10 +1,6 @@
 plugins {
     kotlin("jvm")
     kotlin("plugin.spring") apply false
-
-    id("org.springframework.boot") version "2.6.3" apply false
-
-    id("com.gradleup.shadow") version "8.3.11"
 }
 
 kotlin {
@@ -25,12 +21,6 @@ allprojects {
     tasks.withType<JavaCompile> {
         sourceCompatibility = "17"
         targetCompatibility = "17"
-    }
-
-    tasks.withType<com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar>() {
-        manifest {
-            attributes["Main-Class"] = "bilboka.BilbokaApplicationKt"
-        }
     }
 
     tasks.withType<Test> {
@@ -57,10 +47,4 @@ allprojects {
         }
     }
     // END FIX KAPT incapacity to find the right variant
-}
-
-subprojects {
-    // Heroku
-    apply(plugin = "com.gradleup.shadow")
-    apply(from = file("$rootDir/gradle/heroku/stage.gradle"))
 }

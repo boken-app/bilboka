@@ -4,7 +4,7 @@ import bilboka.integration.autosys.AutosysProperties
 import bilboka.integration.autosys.dto.AutosysKjoretoyResponseDto
 import bilboka.integration.autosys.dto.KjoretoyId
 import bilboka.integration.autosys.dto.Kjoretoydata
-import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.assertj.core.api.Assertions.assertThat

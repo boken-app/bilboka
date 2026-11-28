@@ -1,25 +1,23 @@
 package bilboka.dependencies
 
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
 object Versions {
-    const val spring = "2.6.3"
+    // Spring Boot-versjonen settes i buildSrc/build.gradle.kts (spring-boot-gradle-plugin)
 
     const val kotlin = "2.4.20"
-    const val jUnitJupiter = "6.1.3"
-    const val jUnitPlatform = "6.1.3"
 
     const val exposed = "1.5.0"
-    const val okHttp = "5.5.0"
-    const val h2 = "2.5.252"
-    const val flyway = "8.5.13" // Siste som er kompatibel med Spring Boot 2.6
+    const val okHttp = "5.5.0" // Ikke lenger styrt av Spring Boot BOM
 
-    const val kTor = "1.6.0"
+    const val springMockk = "5.0.1"
+    const val mockk = "1.14.11"
 }
 
 object Libs {
-    const val springbootDependencies = "org.springframework.boot:spring-boot-dependencies:${Versions.spring}"
-    const val springbootGradle = "org.springframework.boot:spring-boot-gradle-plugin:${Versions.spring}"
+    val springbootDependencies: String = SpringBootPlugin.BOM_COORDINATES
     const val okHttp = "com.squareup.okhttp3:okhttp-bom:${Versions.okHttp}"
 
-    const val ktorServerNetty = "io.ktor:ktor-server-netty:${Versions.kTor}"
-    const val ktorHtmlBuilder = "io.ktor:ktor-html-builder:${Versions.kTor}"
+    const val springMockk = "com.ninja-squad:springmockk:${Versions.springMockk}"
+    const val mockk = "io.mockk:mockk:${Versions.mockk}"
 }

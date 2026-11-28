@@ -20,8 +20,8 @@ dependencyManagement {
 
 dependencies {
     implementation(project(":bilboka-core"))
-    testImplementation("com.ninja-squad:springmockk:3.1.2")
-    testImplementation("io.mockk:mockk:1.14.11")
+    testImplementation(bilboka.dependencies.Libs.springMockk)
+    testImplementation(bilboka.dependencies.Libs.mockk)
 }
 
 tasks.getByName<BootJar>("bootJar") {

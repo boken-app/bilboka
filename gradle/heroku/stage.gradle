@@ -1,8 +1,3 @@
-task stage(dependsOn: ['clean', 'shadowJar'])
-
-task copyToLib(type: Copy) {
-    from shadowJar
-    into rootProject.layout.buildDirectory.dir("libs")
-}
-copyToLib.dependsOn('shadowJar')
-stage.dependsOn(copyToLib)
+// Heroku kjører `./gradlew stage`. Procfile starter jar-en fra bootJar.
+task stage(dependsOn: ['clean', 'bootJar'])
+bootJar.mustRunAfter(clean)

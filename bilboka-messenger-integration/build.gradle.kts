@@ -13,15 +13,16 @@ version = "0.0.1-SNAPSHOT"
 dependencies {
     implementation(project(":bilboka-messagebot"))
 
-    implementation("org.springframework.boot:spring-boot-starter-web")
-    implementation("com.fasterxml.jackson.module:jackson-module-kotlin")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("tools.jackson.module:jackson-module-kotlin")
 
     implementation(platform(Libs.okHttp))
     implementation("com.squareup.okhttp3:okhttp")
     implementation("com.squareup.okhttp3:logging-interceptor")
 
-    testImplementation("io.mockk:mockk:1.14.11")
-    testImplementation("com.ninja-squad:springmockk:3.1.2")
+    testImplementation(bilboka.dependencies.Libs.mockk)
+    testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
+    testImplementation(bilboka.dependencies.Libs.springMockk)
     testImplementation("com.squareup.okhttp3:mockwebserver")
 }
 

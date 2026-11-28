@@ -7,19 +7,19 @@ import bilboka.messenger.dto.MessagingReceived
 import bilboka.messenger.dto.MessengerWebhookRequest
 import bilboka.messenger.resource.MessengerWebhookConfig
 import bilboka.messenger.resource.MessengerWebhookResource
-import com.fasterxml.jackson.databind.ObjectMapper
+import tools.jackson.module.kotlin.jacksonObjectMapper
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.clearAllMocks
 import io.mockk.justRun
 import io.mockk.verify
-import org.apache.commons.codec.binary.Hex
+import java.util.HexFormat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.MediaType
@@ -151,7 +151,7 @@ class MessengerWebhookIntegrationTest {
 
         private fun asJsonString(obj: Any): String {
             return try {
-                ObjectMapper().writeValueAsString(obj)
+                jacksonObjectMapper().writeValueAsString(obj)
             } catch (e: Exception) {
                 throw RuntimeException(e)
             }
@@ -161,7 +161,7 @@ class MessengerWebhookIntegrationTest {
             val secretKeySpec = SecretKeySpec(key.toByteArray(), "HmacSHA256")
             val mac = Mac.getInstance("HmacSHA256")
             mac.init(secretKeySpec)
-            return Hex.encodeHexString(mac.doFinal(this.toByteArray()))
+            return HexFormat.of().formatHex(mac.doFinal(this.toByteArray()))
         }
     }
 
