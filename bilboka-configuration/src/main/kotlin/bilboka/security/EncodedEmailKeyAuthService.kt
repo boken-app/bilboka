@@ -1,9 +1,9 @@
 package bilboka.security
 
+import bilboka.config.WebProperties
 import bilboka.core.user.UserService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.authority.AuthorityUtils
@@ -18,15 +18,14 @@ import jakarta.servlet.http.HttpServletRequest
 
 @Service
 class EncodedEmailKeyAuthService(
-    private val userService: UserService
+    private val userService: UserService,
+    private val webProperties: WebProperties,
 ) {
     companion object {
         const val AUTH_TOKEN_HEADER = "X-API-KEY"
         private val log: Logger = LoggerFactory.getLogger(EncodedEmailKeyAuthService::class.java)
     }
 
-    @Value("\${bilboka.web.private-key:key}")
-    lateinit var privateKeyProp: String
     private val privateKeyEnv = System.getenv("WEB_PRIVATE_KEY")
 
     fun hasApiKey(request: HttpServletRequest): Boolean =
@@ -61,7 +60,7 @@ class EncodedEmailKeyAuthService(
     }
 
     fun privateKey(): PrivateKey {
-        val privateKeyPEM = (privateKeyEnv ?: privateKeyProp)
+        val privateKeyPEM = (privateKeyEnv ?: webProperties.privateKey.orEmpty())
             .replace("-----BEGIN PRIVATE KEY-----", "")
             .replace("-----END PRIVATE KEY-----", "")
             .replace("\\s".toRegex(), "")

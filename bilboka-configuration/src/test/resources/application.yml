@@ -3,6 +3,7 @@ messenger:
   page-access-token: page-access-test
   send-url: https://graph.facebook.com/v2.6/me/messages
   profile-url: https://graph.facebook.com/v2.6/me/messages
+  app-secret: test-secret
 
 autosys:
   akf-datautlevering-url: test://url

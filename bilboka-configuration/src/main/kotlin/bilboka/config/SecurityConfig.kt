@@ -2,6 +2,7 @@ package bilboka.config
 
 import bilboka.security.AuthenticationFilter
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -14,6 +15,7 @@ import jakarta.servlet.http.HttpServletResponse
 
 @Configuration
 @EnableWebSecurity
+@EnableConfigurationProperties(WebProperties::class)
 class SecurityConfig {
     companion object {
         private val logger = org.slf4j.LoggerFactory.getLogger(SecurityConfig::class.java)
