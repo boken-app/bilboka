@@ -2,6 +2,8 @@ package bilboka.config
 
 import bilboka.security.AuthenticationFilter
 import org.springframework.beans.factory.ObjectProvider
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.boot.web.servlet.FilterRegistrationBean
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
@@ -63,5 +65,14 @@ class SecurityConfig {
 
         return http.build()
     }
+
+    /**
+     * Spring Boot registrerer alle Filter-bønner direkte i servlet-containeren. AuthenticationFilter skal bare
+     * kjøre i Spring Security-kjeden (lagt til over), så den automatiske registreringen skrus av.
+     */
+    @Bean
+    @ConditionalOnBooleanProperty("bilboka.web.enabled")
+    fun authenticationFilterRegistration(filter: AuthenticationFilter) =
+        FilterRegistrationBean(filter).apply { isEnabled = false }
 
 }
