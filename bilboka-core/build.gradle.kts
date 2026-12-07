@@ -32,8 +32,6 @@ dependencies {
 
     implementation(project(":bilboka-autosys-integration"))
 
-    runtimeOnly("com.h2database:h2")
-
     testImplementation(bilboka.dependencies.Libs.mockk)
 }
 
