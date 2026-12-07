@@ -42,9 +42,7 @@ internal class AkfDatautleveringConsumerTest {
             "http://localhost:%s",
             mockBackEnd.port
         )
-        val autosysProperties = AutosysProperties()
-        autosysProperties.akfDatautleveringUrl = testUrl
-        autosysProperties.apiKey = apiKey
+        val autosysProperties = AutosysProperties(akfDatautleveringUrl = testUrl, apiKey = apiKey)
         akfDatautleveringConsumer = AkfDatautleveringConsumer()
     }
 
