@@ -25,7 +25,7 @@ class EncodedEmailKeyAuthService(
         private val log: Logger = LoggerFactory.getLogger(EncodedEmailKeyAuthService::class.java)
     }
 
-    @Value("\${bilboka.web.privateKey:key}")
+    @Value("\${bilboka.web.private-key:key}")
     lateinit var privateKeyProp: String
     private val privateKeyEnv = System.getenv("WEB_PRIVATE_KEY")
 

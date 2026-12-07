@@ -1,0 +1,5 @@
+messenger:
+  verify-token: test-token
+  page-access-token: page-access-test
+  send-url: https://graph.facebook.com/v2.6/me/messages
+  profile-url: https://graph.facebook.com/v2.6/me/messages

@@ -1,0 +1,18 @@
+spring:
+  web:
+    locale: "no" # Må quotes, ellers leser YAML det som false
+
+messenger:
+  verify-token: ${MESSENGER_VERIFY_TOKEN}
+  page-access-token: ${MESSENGER_PAGE_ACCESS_TOKEN}
+  send-url: ${MESSENGER_SEND_URL}
+  profile-url: ${MESSENGER_PROFILE_URL}
+  app-secret: ${MESSENGER_APP_SECRET}
+
+autosys:
+  akf-datautlevering-url: ${AKF_DATAUTLEVERING_URL}
+  api-key: ${AUTOSYS_APIKEY}
+
+bilboka:
+  web:
+    private-key: ${WEB_PRIVATE_KEY:key}
