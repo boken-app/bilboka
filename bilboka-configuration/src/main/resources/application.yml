@@ -1,6 +1,10 @@
+server:
+  port: ${PORT:8080} # Heroku bestemmer porten
+
 spring:
   web:
     locale: "no" # Må quotes, ellers leser YAML det som false
+  # Databasen (både Flyway og Exposed) settes opp fra SPRING_DATASOURCE_URL/USERNAME/PASSWORD
 
 # Tom default (":}") på påkrevde verdier: da stopper valideringen (@NotBlank) oppstarten med en tydelig
 # melding hvis env-varen mangler. Uten default ville Spring beholdt "${...}" som verdi.
