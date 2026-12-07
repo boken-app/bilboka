@@ -11,6 +11,7 @@ autosys:
 
 bilboka:
   web:
+    enabled: true
     # Testnøkkel, den offentlige delen ligger i SecurityIntegrationTest
     private-key: |
       -----BEGIN PRIVATE KEY-----

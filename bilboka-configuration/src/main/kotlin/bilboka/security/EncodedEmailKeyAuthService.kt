@@ -4,6 +4,7 @@ import bilboka.config.WebProperties
 import bilboka.core.user.UserService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.authority.AuthorityUtils
@@ -17,6 +18,7 @@ import javax.crypto.Cipher
 import jakarta.servlet.http.HttpServletRequest
 
 @Service
+@ConditionalOnBooleanProperty("bilboka.web.enabled")
 class EncodedEmailKeyAuthService(
     private val userService: UserService,
     private val webProperties: WebProperties,

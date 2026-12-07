@@ -21,4 +21,5 @@ autosys:
 
 bilboka:
   web:
+    enabled: ${WEB_API_ENABLED:false}
     private-key: ${WEB_PRIVATE_KEY:}
