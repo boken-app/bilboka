@@ -17,7 +17,7 @@ The Java version is set in `Versions.java` (`buildSrc/.../dependencies/Dependenc
 - Single test class / method: `./gradlew :bilboka-messagebot:test --tests "bilboka.messagebot.ServiceAdderTest"` (append `.methodName` or use wildcards)
 - Heroku build: `./gradlew stage` (Spring Boot `bootJar` of `bilboka-configuration`; `Procfile` runs `bilboka-configuration/build/libs/bilboka-configuration-0.0.1-SNAPSHOT.jar`). Don't reintroduce Shadow: Boot 4 spreads auto-configuration over many jars whose `META-INF/spring/*.imports` files a shadow jar would clobber.
 
-Running the app requires env vars: `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD` (set on Heroku by the JVM buildpack from `DATABASE_URL`), `MESSENGER_*`, `AKF_DATAUTLEVERING_URL`, `AUTOSYS_APIKEY`; optionally `PORT` (default 8080) and `WEB_PRIVATE_KEY`. They are mapped in `bilboka-configuration/src/main/resources/application.yml`.
+Running the app requires env vars: `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD` (set on Heroku by the JVM buildpack from `DATABASE_URL`), `MESSENGER_*`, `AKF_DATAUTLEVERING_URL`, `AUTOSYS_APIKEY`; optionally `PORT` (default 8080). The REST API's key authentication is off unless `WEB_API_ENABLED=true`, which also requires `WEB_PRIVATE_KEY`; while off, `AuthenticationFilter`/`EncodedEmailKeyAuthService` aren't created and protected paths return 401. They are mapped in `bilboka-configuration/src/main/resources/application.yml`.
 
 ### Configuration
 
