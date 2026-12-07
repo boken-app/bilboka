@@ -21,8 +21,11 @@ import jakarta.servlet.http.HttpServletRequest
 @ConditionalOnBooleanProperty("bilboka.web.enabled")
 class EncodedEmailKeyAuthService(
     private val userService: UserService,
-    private val webProperties: WebProperties,
+    webProperties: WebProperties,
 ) {
+    // Leses én gang ved oppstart, så en ugyldig nøkkel stopper oppstarten i stedet for å gi feil på hver forespørsel
+    private val privateKey: PrivateKey = parsePrivateKey(webProperties.privateKey.orEmpty())
+
     companion object {
         const val AUTH_TOKEN_HEADER = "X-API-KEY"
         private val log: Logger = LoggerFactory.getLogger(EncodedEmailKeyAuthService::class.java)
@@ -43,7 +46,7 @@ class EncodedEmailKeyAuthService(
     private fun decodeTokenToEmail(token: String): String? {
         val decryptedBytes = try {
             val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
-                .apply { init(Cipher.DECRYPT_MODE, privateKey()) }
+                .apply { init(Cipher.DECRYPT_MODE, privateKey) }
             cipher.doFinal(Base64.getDecoder().decode(token.trim()))
         } catch (e: IllegalArgumentException) { // Ikke gyldig Base64
             throw BadCredentialsException("API key is not valid Base64", e)
@@ -59,17 +62,17 @@ class EncodedEmailKeyAuthService(
             }
     }
 
-    fun privateKey(): PrivateKey {
-        val privateKeyPEM = webProperties.privateKey.orEmpty()
+    private fun parsePrivateKey(pem: String): PrivateKey {
+        val base64 = pem
             .replace("-----BEGIN PRIVATE KEY-----", "")
             .replace("-----END PRIVATE KEY-----", "")
             .replace("\\s".toRegex(), "")
 
-        val encoded = Base64.getDecoder().decode(privateKeyPEM)
-        val keySpec = PKCS8EncodedKeySpec(encoded)
-        val keyFactory = KeyFactory.getInstance("RSA")
-
-        return keyFactory.generatePrivate(keySpec)
+        return try {
+            KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)))
+        } catch (e: Exception) {
+            throw IllegalStateException("bilboka.web.private-key (WEB_PRIVATE_KEY) er ikke en gyldig RSA-privatnøkkel (PKCS#8)", e)
+        }
     }
 
     fun String.getAsEmail(): String? {
