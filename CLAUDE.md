@@ -17,7 +17,11 @@ The Java version is set in `Versions.java` (`buildSrc/.../dependencies/Dependenc
 - Single test class / method: `./gradlew :bilboka-messagebot:test --tests "bilboka.messagebot.ServiceAdderTest"` (append `.methodName` or use wildcards)
 - Heroku build: `./gradlew stage` (Spring Boot `bootJar` of `bilboka-configuration`; `Procfile` runs `bilboka-configuration/build/libs/bilboka-configuration-0.0.1-SNAPSHOT.jar`). Don't reintroduce Shadow: Boot 4 spreads auto-configuration over many jars whose `META-INF/spring/*.imports` files a shadow jar would clobber.
 
-Running the app requires env vars: `DATABASE_URL` (Postgres URI, parsed in `BilbokaApplication.kt` for Exposed), the Spring DataSource env vars Flyway migrates against (e.g. `SPRING_DATASOURCE_URL`, set on Heroku), `PORT`, `MESSENGER_*`, `AKF_DATAUTLEVERING_URL`, `AUTOSYS_APIKEY`, `WEB_PRIVATE_KEY` (see `bilboka-configuration/src/main/resources/application.properties`).
+Running the app requires env vars: `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD` (set on Heroku by the JVM buildpack from `DATABASE_URL`), `MESSENGER_*`, `AKF_DATAUTLEVERING_URL`, `AUTOSYS_APIKEY`; optionally `PORT` (default 8080) and `WEB_PRIVATE_KEY`. They are mapped in `bilboka-configuration/src/main/resources/application.yml`.
+
+### Configuration
+
+Code never reads env vars directly; `application.yml` maps them to properties, which are bound to immutable `@ConfigurationProperties` classes (`MessengerProperties`, `AutosysProperties`, `WebProperties`). Each module enables its own via a `@Configuration` + `@EnableConfigurationProperties` class (e.g. `AutosysConfig`), so tests listing classes explicitly must include that config class. Required values are `@NotBlank` and get an empty default in `application.yml` (`${ENV_VAR:}`), so a missing env var fails startup with a validation error instead of binding the literal `${...}`. In YAML, quote values like `"no"` that would otherwise parse as booleans. Modules that component-scan `bilboka` in tests need test values for all modules' required properties in their test `application.yml`.
 
 ## Module architecture
 
@@ -42,8 +46,8 @@ Boot 4 specifics worth knowing:
 ### Database
 
 - Schema is managed by Flyway migrations in `bilboka-configuration/src/main/resources/db/migration/` (`V<major>_<minor>_<patch>__name.sql`). When changing an Exposed table in core, add a new migration there.
-- Exposed connects directly via `Database.connect` in `main()`, not through a Spring `DataSource`.
-- Tests in `bilboka-configuration` start the Spring context, which runs the Flyway migrations against an embedded H2 database (not the one Exposed uses).
+- Exposed connects to Spring's `DataSource` (the one Flyway migrates) in `DatabaseConfig`, and sets it as Exposed's default database.
+- Tests in `bilboka-configuration` start the Spring context, which runs the Flyway migrations against an embedded H2 database. Their `H2Test` then makes its own H2 database Exposed's default, so the tests use that one.
 - Tests use in-memory H2 via per-module `H2Test` base classes that call `SchemaUtils.create(...)` with an explicit table list. New tables must be added to those lists (core, messagebot, web, configuration each have their own `H2Test`).
 
 ### Chat bot flow (messagebot)

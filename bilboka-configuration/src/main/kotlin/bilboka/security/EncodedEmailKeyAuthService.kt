@@ -26,8 +26,6 @@ class EncodedEmailKeyAuthService(
         private val log: Logger = LoggerFactory.getLogger(EncodedEmailKeyAuthService::class.java)
     }
 
-    private val privateKeyEnv = System.getenv("WEB_PRIVATE_KEY")
-
     fun hasApiKey(request: HttpServletRequest): Boolean =
         !request.getHeader(AUTH_TOKEN_HEADER).isNullOrBlank()
 
@@ -60,7 +58,7 @@ class EncodedEmailKeyAuthService(
     }
 
     fun privateKey(): PrivateKey {
-        val privateKeyPEM = (privateKeyEnv ?: webProperties.privateKey.orEmpty())
+        val privateKeyPEM = webProperties.privateKey.orEmpty()
             .replace("-----BEGIN PRIVATE KEY-----", "")
             .replace("-----END PRIVATE KEY-----", "")
             .replace("\\s".toRegex(), "")
