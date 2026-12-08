@@ -10,7 +10,7 @@ import bilboka.core.report.ReportGenerator
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.Vehicle
-import bilboka.integration.autosys.AutosysProperties
+import bilboka.integration.autosys.AutosysConfig
 import bilboka.integration.autosys.consumer.AkfDatautleveringConsumer
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -18,19 +18,12 @@ import org.junit.jupiter.api.*
 import org.junit.jupiter.api.extension.ExtendWith
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.junit.jupiter.SpringExtension
 import java.time.LocalDate
 import java.time.LocalDateTime
 
-@SpringBootTest(classes = [VehicleService::class, TripService::class, Book::class, ReportGenerator::class, AkfDatautleveringConsumer::class, AutosysProperties::class])
+@SpringBootTest(classes = [VehicleService::class, TripService::class, Book::class, ReportGenerator::class, AkfDatautleveringConsumer::class, AutosysConfig::class])
 @ExtendWith(SpringExtension::class)
-@TestPropertySource(
-    properties = [
-        "autosys.akfDatautleveringUrl=test://url",
-        "autosys.apiKey=testApiKey",
-    ]
-) // TODO er ikke sikkert alt dette trengs. Samme med test property fil
 class CarBookIT : H2Test() {
 
     @Autowired

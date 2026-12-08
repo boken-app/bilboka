@@ -1,5 +1,6 @@
 package bilboka.integration.autosys.consumer
 
+import bilboka.integration.autosys.AutosysProperties
 import bilboka.integration.autosys.dto.AutosysKjoretoyResponseDto
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -9,7 +10,9 @@ import tools.jackson.databind.DeserializationFeature
 import tools.jackson.module.kotlin.jacksonMapperBuilder
 
 @Component
-class AkfDatautleveringConsumer {
+class AkfDatautleveringConsumer(
+    private val properties: AutosysProperties,
+) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     // Jackson 3 har java.time-støtte innebygd
@@ -19,15 +22,11 @@ class AkfDatautleveringConsumer {
 
     private val client = OkHttpClient()
 
-    // TODO Finne ut av hvordan man kan få inn props på riktig måte
-    private val akfDatautleveringUrl: String = System.getenv("AKF_DATAUTLEVERING_URL") ?: ""
-    private val apiKey: String = System.getenv("AUTOSYS_APIKEY") ?: ""
-
     fun hentKjoretoydata(kjennemerke: String): AutosysKjoretoyResponseDto {
         client.newCall(
             Request.Builder()
-                .url("${akfDatautleveringUrl}?kjennemerke=$kjennemerke")
-                .header("SVV-Authorization", "Apikey ${apiKey}")
+                .url("${properties.akfDatautleveringUrl}?kjennemerke=$kjennemerke")
+                .header("SVV-Authorization", "Apikey ${properties.apiKey}")
                 .build()
         ).execute().use { response ->
             if (response.isSuccessful) {

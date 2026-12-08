@@ -9,6 +9,7 @@ val kotlinReflect = "org.jetbrains.kotlin:kotlin-reflect"
 val springBootStarter = "org.springframework.boot:spring-boot-starter"
 val springBootStarterJdbc = "org.springframework.boot:spring-boot-starter-jdbc"
 val springBootStarterTest = "org.springframework.boot:spring-boot-starter-test"
+val h2 = "com.h2database:h2" // Kun i tester. I produksjon skal en manglende database stoppe oppstarten
 
 // Versjoner styres av Spring Boot BOM
 val jUnitApi = "org.junit.jupiter:junit-jupiter-api"
@@ -39,6 +40,7 @@ internal fun Project.configureDependencies() = dependencies {
     add("testImplementation", jUnitApi)
     add("testImplementation", jUnitParams)
     add("testRuntimeOnly", jUnitEngine)
+    add("testRuntimeOnly", h2)
     add("testImplementation", jUnitPlatformCommons)
     add("testImplementation", jUnitPlatformLauncher)
 }
