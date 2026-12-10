@@ -19,6 +19,7 @@ dependencyManagement {
 }
 
 dependencies {
+	implementation(project(":bilboka-core"))
 	implementation(project(":bilboka-messenger-integration"))
 	implementation(project(":bilboka-autosys-integration"))
 	implementation(project(":bilboka-web"))
@@ -32,6 +33,7 @@ dependencies {
 
 	testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
+	testImplementation("tools.jackson.module:jackson-module-kotlin")
 	testImplementation(Libs.springMockk)
 	testImplementation(Libs.mockk)
 }
