@@ -29,7 +29,7 @@ internal class TripEnder(
                         VEHICLE_REGEX.find(message)
                             ?.let { vehicleService.getVehicle(it.value) }
 
-                    State.TripStartDataTypes.ODOMETER -> message.toInt()
+                    State.TripStartDataTypes.ODOMETER -> message.toOdometer()
                 }
             }
         } ?: firstAttempt(message)
@@ -58,7 +58,7 @@ internal class TripEnder(
         return State().apply {
             with(StringMatchExtractor(message)) {
                 extract(endTripMatcher) {}
-                extract(ODOMETER_REGEX) { it.toInt() }
+                extract(ODOMETER_REGEX) { it.toOdometer() }
                     .also { odometer.content = it }
                 extract(VEHICLE_REGEX) { vehicleService.findVehicle(it) }
                     .also { vehicle.content = it }

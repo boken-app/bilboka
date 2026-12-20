@@ -61,6 +61,24 @@ class MessageBotTripsIT : AbstractMessageBotIT() {
         )
     }
 
+    @Test
+    fun odometerCanHaveUnit() {
+        vehicleService.addVehicle(name = "kmbil", fuelType = FuelType.BENSIN)
+        processMessagaAndAssertReply("start tur kmbil 900 km", reply = { it.contains("Navn på turen?") })
+        processMessagaAndAssertReply("Gøy tur", reply = { it.contains("Sjekk aktiv tur") })
+        processMessagaAndAssertReply("avslutt tur kmbil 1000km", reply = { it.contains("Kjørt 100 km") })
+    }
+
+    @Test
+    fun odometerCanHaveUnitWhenAskedFor() {
+        vehicleService.addVehicle(name = "spurtbil", fuelType = FuelType.BENSIN)
+        processMessagaAndAssertReply("start tur spurtbil", reply = { it.contains("Kilometerstand?") })
+        processMessagaAndAssertReply("45677 km", reply = { it.contains("Navn på turen?") })
+        processMessagaAndAssertReply("Gøy tur", reply = { it.contains("Sjekk aktiv tur") })
+        processMessagaAndAssertReply("avslutt tur spurtbil", reply = { it.contains("Kilometerstand?") })
+        processMessagaAndAssertReply("45777 KM", reply = { it.contains("Kjørt 100 km") })
+    }
+
     private fun startTrip(vehicleName: String, odometer: Int) {
         processMessagaAndAssertReply("start tur $vehicleName $odometer", reply = { it.contains("Navn på turen?") })
         processMessagaAndAssertReply("Gøy tur", reply = { it.contains("Sjekk aktiv tur") })
