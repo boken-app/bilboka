@@ -23,7 +23,6 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
-import java.io.IOException
 import java.time.LocalDate
 
 @RestController
@@ -145,9 +144,6 @@ class VehicleResource(
         vehicleService.getAutosysKjoretoydata(vehicle)
     } catch (e: KjoretoydataFeiletException) {
         logger.warn("Autosys-oppslag feilet ved henting av kjøretøy ${vehicle.name}: ${e.message}", e)
-        null
-    } catch (e: IOException) {
-        logger.warn("Fikk ikke kontakt med Autosys ved henting av kjøretøy ${vehicle.name}: ${e.message}", e)
         null
     } catch (e: KjoretoydataIngenTreffException) {
         logger.info(e.message)

@@ -10,6 +10,8 @@ import okhttp3.mockwebserver.MockWebServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.*
+import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 internal class AkfDatautleveringConsumerTest {
@@ -74,5 +76,32 @@ internal class AkfDatautleveringConsumerTest {
         assertThat(takeRequest.requestUrl.toString()).contains("AB12345")
         assertThat(takeRequest.headers["SVV-Authorization"]).contains("Apikey $apiKey")
 
+    }
+
+    @Test
+    fun hentKjoretoydata_slowResponse_throwsFeilet() {
+        mockBackEnd.enqueue(MockResponse().setBody("{}").setHeadersDelay(2, TimeUnit.SECONDS))
+        val impatientConsumer = AkfDatautleveringConsumer(
+            AutosysProperties(akfDatautleveringUrl = testUrl, apiKey = apiKey, timeout = Duration.ofMillis(100))
+        )
+
+        val exception = assertThrows<KjoretoydataFeiletException> {
+            impatientConsumer.hentKjoretoydata("AB12345")
+        }
+
+        mockBackEnd.takeRequest()
+        assertThat(exception.message).isEqualTo("Fikk ikke svar fra Autosys")
+    }
+
+    @Test
+    fun hentKjoretoydata_httpError_throwsFeilet() {
+        mockBackEnd.enqueue(MockResponse().setResponseCode(500).setBody("Nede for vedlikehold"))
+
+        val exception = assertThrows<KjoretoydataFeiletException> {
+            akfDatautleveringConsumer.hentKjoretoydata("AB12345")
+        }
+
+        mockBackEnd.takeRequest()
+        assertThat(exception.message).contains("500").contains("Nede for vedlikehold")
     }
 }

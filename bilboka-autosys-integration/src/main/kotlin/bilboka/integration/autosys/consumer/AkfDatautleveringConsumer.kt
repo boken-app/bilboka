@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import tools.jackson.databind.DeserializationFeature
 import tools.jackson.module.kotlin.jacksonMapperBuilder
+import java.io.IOException
 
 @Component
 class AkfDatautleveringConsumer(
@@ -20,9 +21,19 @@ class AkfDatautleveringConsumer(
         .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
         .build()
 
-    private val client = OkHttpClient()
+    private val client = OkHttpClient.Builder()
+        .callTimeout(properties.timeout)
+        .build()
 
     fun hentKjoretoydata(kjennemerke: String): AutosysKjoretoyResponseDto {
+        return try {
+            kallAutosys(kjennemerke)
+        } catch (e: IOException) {
+            throw KjoretoydataFeiletException("Fikk ikke svar fra Autosys", e)
+        }
+    }
+
+    private fun kallAutosys(kjennemerke: String): AutosysKjoretoyResponseDto {
         client.newCall(
             Request.Builder()
                 .url("${properties.akfDatautleveringUrl}?kjennemerke=$kjennemerke")
@@ -40,17 +51,16 @@ class AkfDatautleveringConsumer(
                     ?.also { logResponse(it) }
                     ?: throw KjoretoydataFeiletException("Fikk svar men der var det ingen data")
             } else {
+                val errorBody = response.body.string() // Kan bare leses én gang
                 logger.error(
                     String.format(
                         "Hent kjøretøydata for $kjennemerke gikk ikke ok. Status: %s - %s",
                         response.code,
-                        response.body.string()
+                        errorBody
                     )
                 )
                 throw KjoretoydataFeiletException(
-                    "Feilrespons fra kjøretøydata (${response.code}). ${
-                        response.body.string()
-                    }"
+                    "Feilrespons fra kjøretøydata (${response.code}). $errorBody"
                 )
             }
         }
@@ -61,5 +71,5 @@ class AkfDatautleveringConsumer(
     }
 }
 
-class KjoretoydataFeiletException(message: String? = null) : RuntimeException(message)
+class KjoretoydataFeiletException(message: String? = null, cause: Throwable? = null) : RuntimeException(message, cause)
 class KjoretoydataIngenTreffException(message: String? = null) : RuntimeException(message)
