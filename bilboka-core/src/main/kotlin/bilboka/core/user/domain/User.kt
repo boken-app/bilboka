@@ -5,7 +5,6 @@ import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 import org.jetbrains.exposed.v1.dao.IntEntity
 import org.jetbrains.exposed.v1.dao.IntEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
 
 object Users : IntIdTable() {
@@ -21,10 +20,8 @@ class User(id: EntityID<Int>) : IntEntity(id) {
     val creationTimestamp by Users.creationTimestamp
 
     fun getIDRegisteredFor(regTypeID: String): String? {
-        return transaction {
-            registrations.find {
-                it.registrationTypeID == regTypeID
-            }?.registeredID
-        }
+        return registrations.find {
+            it.registrationTypeID == regTypeID
+        }?.registeredID
     }
 }

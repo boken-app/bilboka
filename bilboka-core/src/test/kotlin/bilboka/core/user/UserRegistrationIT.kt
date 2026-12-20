@@ -39,7 +39,9 @@ class UserRegistrationIT : H2Test() {
         val userByRegistration = userService.findUserByRegistration("fb_messenger", id)
         assertThat(userByRegistration?.username).isEqualTo(testusername)
         assertThat(userByRegistration?.creationTimestamp).isAfterOrEqualTo(justNow)
-        assertThat(userByRegistration?.getIDRegisteredFor("fb_messenger")).isEqualTo(id)
+        transaction {
+            assertThat(userByRegistration?.getIDRegisteredFor("fb_messenger")).isEqualTo(id)
+        }
     }
 
     @Test

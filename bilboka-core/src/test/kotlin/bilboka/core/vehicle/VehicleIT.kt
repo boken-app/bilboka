@@ -29,14 +29,16 @@ internal class VehicleIT : H2Test() {
     inner class AddingFuel {
         @Test
         fun addFuel() {
-            vehicle.addFuel(
-                dateTime = LocalDateTime.now().minusDays(1),
-                amount = 12.2,
-                costNOK = 130.0,
-                odometer = 12356,
-                isFull = false,
-                source = "test"
-            )
+            transaction {
+                vehicle.addFuel(
+                    dateTime = LocalDateTime.now().minusDays(1),
+                    amount = 12.2,
+                    costNOK = 130.0,
+                    odometer = 12356,
+                    isFull = false,
+                    source = "test"
+                )
+            }
 
             transaction {
                 assertThat(Vehicle[vehicle.id].bookEntries).hasSize(1)
@@ -46,14 +48,16 @@ internal class VehicleIT : H2Test() {
         @Test
         fun addFuelIncomplete_getsDefaultValues() {
             val before = LocalDateTime.now()
-            vehicle.addFuel(
-                amount = 12.2,
-                odometer = 12356,
-                costNOK = null,
-                source = "test"
-            )
+            transaction {
+                vehicle.addFuel(
+                    amount = 12.2,
+                    odometer = 12356,
+                    costNOK = null,
+                    source = "test"
+                )
+            }
 
-            val fuelEntry = getVehicle().lastEntry(EntryType.FUEL)
+            val fuelEntry = transaction { getVehicle().lastEntry(EntryType.FUEL) }
             assertThat(fuelEntry).isNotNull
             assertThat(fuelEntry?.odometer).isEqualTo(12356)
             assertThat(fuelEntry?.amount).isEqualTo(12.2)
@@ -67,84 +71,108 @@ internal class VehicleIT : H2Test() {
     inner class GetLastEntry {
         @Test
         fun getsLastFuelEntryByTime() {
-            vehicle.addFuel(
-                dateTime = LocalDateTime.now().minusDays(2),
-                amount = 12.2,
-                costNOK = 130.0,
-                odometer = 123590,
-                source = "test"
-            )
-            val last = vehicle.addFuel(
-                dateTime = LocalDateTime.now().minusDays(1),
-                amount = 12.0,
-                costNOK = 139.0,
-                odometer = 123,
-                source = "test"
-            )
+            transaction {
+                vehicle.addFuel(
+                    dateTime = LocalDateTime.now().minusDays(2),
+                    amount = 12.2,
+                    costNOK = 130.0,
+                    odometer = 123590,
+                    source = "test"
+                )
+            }
+            val last = transaction {
+                vehicle.addFuel(
+                    dateTime = LocalDateTime.now().minusDays(1),
+                    amount = 12.0,
+                    costNOK = 139.0,
+                    odometer = 123,
+                    source = "test"
+                )
+            }
 
-            assertThat(vehicle.lastEntry(EntryType.FUEL)?.id).isEqualTo(last.id)
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.FUEL)?.id).isEqualTo(last.id)
+            }
         }
 
         @Test
         fun handlesNull() {
-            val onlyDated = vehicle.addFuel(
-                dateTime = LocalDateTime.now().minusDays(1),
-                amount = 12.0,
-                costNOK = 139.0,
-                odometer = 123,
-                source = "test"
-            )
-            vehicle.addFuel(
-                dateTime = null,
-                amount = 12.2,
-                costNOK = 130.0,
-                odometer = 123590,
-                source = "test"
-            )
+            val onlyDated = transaction {
+                vehicle.addFuel(
+                    dateTime = LocalDateTime.now().minusDays(1),
+                    amount = 12.0,
+                    costNOK = 139.0,
+                    odometer = 123,
+                    source = "test"
+                )
+            }
+            transaction {
+                vehicle.addFuel(
+                    dateTime = null,
+                    amount = 12.2,
+                    costNOK = 130.0,
+                    odometer = 123590,
+                    source = "test"
+                )
+            }
 
-            assertThat(vehicle.lastEntry(EntryType.FUEL)?.id).isEqualTo(onlyDated.id)
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.FUEL)?.id).isEqualTo(onlyDated.id)
+            }
         }
 
         @Test
         fun getMaintenanceGetsLastByTimeOrOdometer() {
-            val lastBremsekloss = vehicle.enterMaintenance(
-                dateTime = null,
-                maintenanceItem = "BREMSEKLOSSER",
-                odometer = 234888,
-                source = "test",
-                createIfMissing = true
-            )
-            vehicle.enterMaintenance(
-                dateTime = LocalDateTime.now().minusDays(2),
-                maintenanceItem = "BREMSEKLOSSER",
-                odometer = 234875,
-                source = "test",
-                createIfMissing = true
-            )
-            val lastOlje = vehicle.enterMaintenance(
-                dateTime = LocalDateTime.now().minusDays(1),
-                maintenanceItem = "OLJE",
-                odometer = null,
-                source = "test",
-                createIfMissing = true
-            )
-            vehicle.enterMaintenance(
-                dateTime = LocalDateTime.now().minusDays(2),
-                maintenanceItem = "OLJE",
-                odometer = 234877,
-                source = "test",
-                createIfMissing = true
-            )
-            vehicle.enterMaintenance(
-                dateTime = null,
-                maintenanceItem = "OLJE",
-                odometer = 234665,
-                source = "test",
-                createIfMissing = true
-            )
+            val lastBremsekloss = transaction {
+                vehicle.enterMaintenance(
+                    dateTime = null,
+                    maintenanceItem = "BREMSEKLOSSER",
+                    odometer = 234888,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
+            transaction {
+                vehicle.enterMaintenance(
+                    dateTime = LocalDateTime.now().minusDays(2),
+                    maintenanceItem = "BREMSEKLOSSER",
+                    odometer = 234875,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
+            val lastOlje = transaction {
+                vehicle.enterMaintenance(
+                    dateTime = LocalDateTime.now().minusDays(1),
+                    maintenanceItem = "OLJE",
+                    odometer = null,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
+            transaction {
+                vehicle.enterMaintenance(
+                    dateTime = LocalDateTime.now().minusDays(2),
+                    maintenanceItem = "OLJE",
+                    odometer = 234877,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
+            transaction {
+                vehicle.enterMaintenance(
+                    dateTime = null,
+                    maintenanceItem = "OLJE",
+                    odometer = 234665,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
 
-            assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.id).isEqualTo(lastBremsekloss.id)
-            assertThat(vehicle.lastMaintenance("OLJE")?.id).isEqualTo(lastOlje.id)
+            transaction {
+                assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.id).isEqualTo(lastBremsekloss.id)
+                assertThat(vehicle.lastMaintenance("OLJE")?.id).isEqualTo(lastOlje.id)
+            }
         }
     }
 
@@ -152,17 +180,21 @@ internal class VehicleIT : H2Test() {
     inner class Maintenance {
         @Test
         fun enterAndGetMaintenance() {
-            vehicle.enterMaintenance(
-                dateTime = LocalDateTime.now().minusDays(2),
-                maintenanceItem = "BREMSEKLOSSER",
-                amount = 12.2,
-                costNOK = 130.0,
-                odometer = 234565,
-                source = "test",
-                createIfMissing = true
-            )
+            transaction {
+                vehicle.enterMaintenance(
+                    dateTime = LocalDateTime.now().minusDays(2),
+                    maintenanceItem = "BREMSEKLOSSER",
+                    amount = 12.2,
+                    costNOK = 130.0,
+                    odometer = 234565,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
 
-            assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.odometer).isEqualTo(234565)
+            transaction {
+                assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.odometer).isEqualTo(234565)
+            }
         }
     }
 
@@ -170,15 +202,19 @@ internal class VehicleIT : H2Test() {
     inner class Comment {
         @Test
         fun enterComment() {
-            vehicle.enterComment(
-                comment = "kommentar-test",
-                dateTime = LocalDateTime.now().minusDays(2),
-                costNOK = 130.0,
-                odometer = 234565,
-                source = "test",
-            )
+            transaction {
+                vehicle.enterComment(
+                    comment = "kommentar-test",
+                    dateTime = LocalDateTime.now().minusDays(2),
+                    costNOK = 130.0,
+                    odometer = 234565,
+                    source = "test",
+                )
+            }
 
-            assertThat(vehicle.lastEntry(EntryType.BASIC)).extracting { it?.comment }.isEqualTo("kommentar-test")
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.BASIC)).extracting { it?.comment }.isEqualTo("kommentar-test")
+            }
         }
     }
 

@@ -9,7 +9,6 @@ import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 import org.jetbrains.exposed.v1.dao.IntEntity
 import org.jetbrains.exposed.v1.dao.IntEntityClass
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -54,18 +53,16 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
         dateTime: LocalDateTime? = LocalDateTime.now()
     ): BookEntry {
         val thisVehicle = this
-        return transaction {
-            BookEntry.new {
-                this.dateTime = dateTime
-                this.type = EntryType.FUEL
-                this.enteredBy = enteredBy
-                this.odometer = odometer
-                this.vehicle = thisVehicle
-                this.amount = amount
-                this.costNOK = costNOK
-                this.isFullTank = isFull
-                this.source = source
-            }
+        return BookEntry.new {
+            this.dateTime = dateTime
+            this.type = EntryType.FUEL
+            this.enteredBy = enteredBy
+            this.odometer = odometer
+            this.vehicle = thisVehicle
+            this.amount = amount
+            this.costNOK = costNOK
+            this.isFullTank = isFull
+            this.source = source
         }
     }
 
@@ -81,30 +78,26 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
         createIfMissing: Boolean = false
     ): BookEntry {
         val thisVehicle = this
-        return transaction {
-            val maintenanceEntity = MaintenanceItems.getItem(maintenanceItem).let {
-                if (it == null && createIfMissing) MaintenanceItem.new { item = maintenanceItem } else it
-            } ?: throw MaintenanceItemMissingException(maintenanceItem)
-            BookEntry.new {
-                this.dateTime = dateTime
-                this.maintenanceItem = maintenanceEntity
-                this.comment = comment
-                this.type = EntryType.MAINTENANCE
-                this.enteredBy = enteredBy
-                this.odometer = odometer
-                this.vehicle = thisVehicle
-                this.amount = amount
-                this.costNOK = costNOK
-                this.source = source
-            }
+        val maintenanceEntity = MaintenanceItems.getItem(maintenanceItem).let {
+            if (it == null && createIfMissing) MaintenanceItem.new { item = maintenanceItem } else it
+        } ?: throw MaintenanceItemMissingException(maintenanceItem)
+        return BookEntry.new {
+            this.dateTime = dateTime
+            this.maintenanceItem = maintenanceEntity
+            this.comment = comment
+            this.type = EntryType.MAINTENANCE
+            this.enteredBy = enteredBy
+            this.odometer = odometer
+            this.vehicle = thisVehicle
+            this.amount = amount
+            this.costNOK = costNOK
+            this.source = source
         }
     }
 
     fun lastEntry(): BookEntry? {
-        return transaction {
-            datedEntries()
-                .maxByOrNull { it.dateTime!! }
-        }
+        return datedEntries()
+            .maxByOrNull { it.dateTime!! }
     }
 
     fun lastOdometer(): Int? {
@@ -112,11 +105,9 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     }
 
     fun lastOdometerEntry(): BookEntry? {
-        return transaction {
-            datedEntries()
-                .filter { it.odometer != null }
-                .maxByOrNull { it.dateTime!! }
-        }
+        return datedEntries()
+            .filter { it.odometer != null }
+            .maxByOrNull { it.dateTime!! }
     }
 
     fun lastPKK(): BookEntry? {
@@ -128,26 +119,22 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     }
 
     fun lastEntry(type: EntryType, extraFilter: ((BookEntry) -> Boolean)? = null): BookEntry? {
-        return transaction {
-            datedEntries()
-                .filter { it.type == type }
-                .run { extraFilter?.let { filter(it) } ?: this }
-                .maxByOrNull { it.dateTime!! }
-        }
+        return datedEntries()
+            .filter { it.type == type }
+            .run { extraFilter?.let { filter(it) } ?: this }
+            .maxByOrNull { it.dateTime!! }
     }
 
     fun lastMaintenance(maintenanceItem: String): BookEntry? {
-        return transaction {
-            val maintenanceOfRightType = bookEntries
-                .filter { it.type == EntryType.MAINTENANCE }
-                .filter { it.maintenanceItem == MaintenanceItems.getItem(maintenanceItem) }
+        val maintenanceOfRightType = bookEntries
+            .filter { it.type == EntryType.MAINTENANCE }
+            .filter { it.maintenanceItem == MaintenanceItems.getItem(maintenanceItem) }
 
-            val lastWithDate = maintenanceOfRightType.filter { it.dateTime != null }.maxByOrNull { it.dateTime!! }
-            val lastWithOdo = maintenanceOfRightType.filter { it.odometer != null }.maxByOrNull { it.odometer!! }
-            lastWithDate?.let {
-                if (it.odometer != null && it.odometer!! < (lastWithOdo?.odometer ?: 0)) lastWithOdo else it
-            } ?: lastWithOdo
-        }
+        val lastWithDate = maintenanceOfRightType.filter { it.dateTime != null }.maxByOrNull { it.dateTime!! }
+        val lastWithOdo = maintenanceOfRightType.filter { it.odometer != null }.maxByOrNull { it.odometer!! }
+        return lastWithDate?.let {
+            if (it.odometer != null && it.odometer!! < (lastWithOdo?.odometer ?: 0)) lastWithOdo else it
+        } ?: lastWithOdo
     }
 
     fun lastConsumptionEstimate(): ConsumptionPointEstimationResult? {
@@ -211,17 +198,15 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
         dateTime: LocalDateTime? = LocalDateTime.now(),
     ): BookEntry {
         val thisVehicle = this
-        return transaction {
-            BookEntry.new {
-                this.dateTime = dateTime
-                this.comment = comment
-                this.type = EntryType.BASIC
-                this.enteredBy = enteredBy
-                this.odometer = odometer
-                this.vehicle = thisVehicle
-                this.costNOK = costNOK
-                this.source = source
-            }
+        return BookEntry.new {
+            this.dateTime = dateTime
+            this.comment = comment
+            this.type = EntryType.BASIC
+            this.enteredBy = enteredBy
+            this.odometer = odometer
+            this.vehicle = thisVehicle
+            this.costNOK = costNOK
+            this.source = source
         }
     }
 }

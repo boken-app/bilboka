@@ -60,9 +60,11 @@ class CarBookIT : H2Test() {
         )
 
         val vehicle = vehicleService.getVehicle("xc70")
-        assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.dateTime?.toLocalDate()).isEqualTo(LocalDate.now())
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1267)
+        transaction {
+            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.dateTime?.toLocalDate()).isEqualTo(LocalDate.now())
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1267)
+        }
     }
 
     @Test
@@ -84,27 +86,33 @@ class CarBookIT : H2Test() {
         )
 
         val vehicle = vehicleService.getVehicle("xc70")
-        assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.dateTime?.toLocalDate()).isEqualTo(LocalDate.now())
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1234)
+        transaction {
+            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.dateTime?.toLocalDate()).isEqualTo(LocalDate.now())
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1234)
+        }
     }
 
     @Test
     fun addFuelForXC70_succeedsAndValidatesOnlyAgainsLatest() {
-        vehicle.addFuel(
-            123456,
-            23.6,
-            300.0,
-            dateTime = LocalDateTime.now().minusDays(3),
-            source = "test"
-        )
-        vehicle.addFuel(
-            1234,
-            23.6,
-            300.0,
-            dateTime = LocalDateTime.now().minusDays(2),
-            source = "test"
-        )
+        transaction {
+            vehicle.addFuel(
+                123456,
+                23.6,
+                300.0,
+                dateTime = LocalDateTime.now().minusDays(3),
+                source = "test"
+            )
+        }
+        transaction {
+            vehicle.addFuel(
+                1234,
+                23.6,
+                300.0,
+                dateTime = LocalDateTime.now().minusDays(2),
+                source = "test"
+            )
+        }
 
         assertDoesNotThrow {
             book.addFuelForVehicle(
@@ -119,20 +127,24 @@ class CarBookIT : H2Test() {
 
     @Test
     fun addFuelForXC70_failsAndValidatesOnlyAgainsLatest() {
-        vehicle.addFuel(
-            123456,
-            23.6,
-            300.0,
-            dateTime = LocalDateTime.now().minusDays(3),
-            source = "test"
-        )
-        vehicle.addFuel(
-            1234,
-            23.6,
-            300.0,
-            dateTime = LocalDateTime.now().minusDays(4),
-            source = "test"
-        )
+        transaction {
+            vehicle.addFuel(
+                123456,
+                23.6,
+                300.0,
+                dateTime = LocalDateTime.now().minusDays(3),
+                source = "test"
+            )
+        }
+        transaction {
+            vehicle.addFuel(
+                1234,
+                23.6,
+                300.0,
+                dateTime = LocalDateTime.now().minusDays(4),
+                source = "test"
+            )
+        }
 
         assertThrows<BookEntryChronologyException> {
             book.addFuelForVehicle(
@@ -165,9 +177,11 @@ class CarBookIT : H2Test() {
         }
 
         val vehicle = vehicleService.getVehicle("xc70")
-        assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.dateTime?.toLocalDate()).isEqualTo(LocalDate.now())
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1234)
+        transaction {
+            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.dateTime?.toLocalDate()).isEqualTo(LocalDate.now())
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1234)
+        }
     }
 
     @Test
@@ -189,8 +203,10 @@ class CarBookIT : H2Test() {
         }
 
         val vehicle = vehicleService.getVehicle("xc70")
-        assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-        assertThat(vehicle.lastEntry(EntryType.EVENT)?.event).isEqualTo(EventType.TRIP_START)
+        transaction {
+            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+            assertThat(vehicle.lastEntry(EntryType.EVENT)?.event).isEqualTo(EventType.TRIP_START)
+        }
     }
 
     @Test
@@ -238,18 +254,22 @@ class CarBookIT : H2Test() {
 
     @Test
     fun canEnterAndGetMaintenance() {
-        vehicle.enterMaintenance(
-            odometer = 12347,
-            maintenanceItem = "BREMSEKLOSSER",
-            comment = "Venstre foran",
-            amount = 12.4,
-            costNOK = 22.43,
-            source = "test",
-            createIfMissing = true
-        )
+        transaction {
+            vehicle.enterMaintenance(
+                odometer = 12347,
+                maintenanceItem = "BREMSEKLOSSER",
+                comment = "Venstre foran",
+                amount = 12.4,
+                costNOK = 22.43,
+                source = "test",
+                createIfMissing = true
+            )
+        }
 
         assertThat(book.maintenanceItems()).contains("BREMSEKLOSSER")
-        assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.odometer).isEqualTo(12347)
+        transaction {
+            assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.odometer).isEqualTo(12347)
+        }
     }
 
     @Test
@@ -257,7 +277,9 @@ class CarBookIT : H2Test() {
         val pkkDate = LocalDateTime.now().minusDays(7)
         book.addPKK(vehicle, pkkDate, 12378, null, "places")
 
-        assertThat(vehicle.lastPKK()?.dateTime).isEqualTo(pkkDate)
+        transaction {
+            assertThat(vehicle.lastPKK()?.dateTime).isEqualTo(pkkDate)
+        }
     }
 
     @Test
@@ -275,9 +297,26 @@ class CarBookIT : H2Test() {
         )
 
         val vehicle = vehicleService.getVehicle("xc70")
-        assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.isFullTank).isTrue
-        assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1298)
+        transaction {
+            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.isFullTank).isTrue
+            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1298)
+        }
+    }
+
+    @Test
+    fun deleteEntry_removesEntry() {
+        val entry = book.addFuelForVehicle(
+            vehicleName = "XC70",
+            odoReading = 1298,
+            amount = 12.4,
+            costNOK = 22.43,
+            source = "test"
+        )
+
+        book.deleteEntry(entry.id.value)
+
+        assertThat(book.getLastFuelEntry("XC70")).isNull()
     }
 
     @Nested
@@ -300,8 +339,10 @@ class CarBookIT : H2Test() {
             )
 
             val vehicle = vehicleService.getVehicle("xc70")
-            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12200)
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+                assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12200)
+            }
         }
 
         @Test
@@ -322,8 +363,10 @@ class CarBookIT : H2Test() {
             )
 
             val vehicle = vehicleService.getVehicle("xc70")
-            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12200)
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+                assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12200)
+            }
         }
 
         @Test
@@ -348,8 +391,10 @@ class CarBookIT : H2Test() {
             }
 
             val vehicle = vehicleService.getVehicle("xc70")
-            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12100)
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+                assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12100)
+            }
         }
 
         @Test
@@ -372,8 +417,10 @@ class CarBookIT : H2Test() {
             }
 
             val vehicle = vehicleService.getVehicle("xc70")
-            assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
-            assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12100)
+            transaction {
+                assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
+                assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(12100)
+            }
         }
     }
 

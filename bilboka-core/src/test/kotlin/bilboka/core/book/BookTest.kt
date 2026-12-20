@@ -150,7 +150,9 @@ class BookTest : H2Test() {
 
             assertThat(refreshed?.dateTime?.toLocalDate()).isEqualTo(sistGodkjent.toLocalDate())
             assertThat(refreshed?.odometer).isEqualTo(3000)
-            assertThat(testVehicle.lastPKK()?.dateTime).isEqualTo(refreshed?.dateTime)
+            transaction {
+                assertThat(testVehicle.lastPKK()?.dateTime).isEqualTo(refreshed?.dateTime)
+            }
         }
 
         @Test
@@ -162,7 +164,9 @@ class BookTest : H2Test() {
 
             assertThat(refreshed?.dateTime?.toLocalDate()).isEqualTo(sistGodkjent.toLocalDate())
             assertThat(refreshed?.odometer).isEqualTo(3000)
-            assertThat(testVehicle.lastPKK()?.dateTime).isEqualTo(refreshed?.dateTime)
+            transaction {
+                assertThat(testVehicle.lastPKK()?.dateTime).isEqualTo(refreshed?.dateTime)
+            }
         }
 
         @Test

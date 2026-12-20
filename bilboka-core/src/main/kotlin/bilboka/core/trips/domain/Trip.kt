@@ -10,7 +10,6 @@ import org.jetbrains.exposed.v1.dao.IntEntity
 import org.jetbrains.exposed.v1.dao.IntEntityClass
 import org.jetbrains.exposed.v1.javatime.datetime
 import org.jetbrains.exposed.v1.javatime.timestamp
-import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import java.time.Instant
 import java.time.LocalDateTime
 
@@ -40,10 +39,8 @@ class Trip(id: EntityID<Int>) : IntEntity(id) {
     var creationTimestamp by Trips.creationTimestamp
 
     fun end(odo: Int, dateTime: LocalDateTime = LocalDateTime.now()) {
-        transaction {
-            dateTimeEnd = dateTime
-            odometerEnd = odo
-        }
+        dateTimeEnd = dateTime
+        odometerEnd = odo
     }
 
     fun isActive(): Boolean {

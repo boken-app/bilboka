@@ -31,6 +31,7 @@ Run from the root (`gradlew.bat` on Windows). Gradle needs JDK 17+ to run; the t
 ### Database
 
 - Persistence uses JetBrains Exposed 1.x in DAO style, not JPA. Packages are `org.jetbrains.exposed.v1.*`, and operators like `eq` must be imported (`org.jetbrains.exposed.v1.core.eq`).
+- Public service methods in `core` open their own transaction (nested ones join the outer). Entity methods don't, so callers outside a service need an open `transaction { }`. Avoid calling external APIs while one is open (the chat bot's Autosys commands still do).
 - When changing an Exposed table in `core`, add a Flyway migration in `bilboka-configuration/src/main/resources/db/migration/` (`V<major>_<minor>_<patch>__name.sql`).
 - Tests don't use the migrated schema: each `H2Test` base class (`core`, `messagebot`, `web`, `configuration`) creates its tables with `SchemaUtils.create(...)`. Add new tables to those lists, and to the cleanup.
 
