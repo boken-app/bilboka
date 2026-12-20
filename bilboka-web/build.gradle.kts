@@ -22,6 +22,7 @@ dependencies {
 
     testImplementation(bilboka.dependencies.Libs.mockk)
     testImplementation(bilboka.dependencies.Libs.springMockk)
+    testImplementation(platform(bilboka.dependencies.Libs.okHttp))
     testImplementation("com.squareup.okhttp3:mockwebserver")
     testImplementation("org.jetbrains.exposed:exposed-core:${bilboka.dependencies.Versions.exposed}")
 }

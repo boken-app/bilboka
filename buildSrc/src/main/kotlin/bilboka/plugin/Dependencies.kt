@@ -1,7 +1,6 @@
 package bilboka.plugin
 
 import bilboka.dependencies.Libs
-import bilboka.dependencies.Versions
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.dependencies
 
@@ -17,8 +16,6 @@ val jUnitParams = "org.junit.jupiter:junit-jupiter-params"
 val jUnitPlatformCommons = "org.junit.platform:junit-platform-commons"
 val jUnitPlatformLauncher = "org.junit.platform:junit-platform-launcher"
 
-val kotlinStandardLibrary = "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${Versions.kotlin}"
-
 val slf4jApi = "org.slf4j:slf4j-api"
 val logbackClassic = "ch.qos.logback:logback-classic"
 val locbackCore = "ch.qos.logback:logback-core"
@@ -26,7 +23,6 @@ val locbackCore = "ch.qos.logback:logback-core"
 internal fun Project.configureDependencies() = dependencies {
     add("implementation", springBootStarter)
     add("implementation", springBootStarterJdbc)
-    add("implementation", kotlinStandardLibrary)
     add("implementation", kotlinReflect)
 
     add("api", platform(Libs.springbootDependencies))

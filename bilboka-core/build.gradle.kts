@@ -19,18 +19,15 @@ dependencyManagement {
 }
 
 dependencies {
-    implementation("org.jetbrains.exposed:exposed-core:${bilboka.dependencies.Versions.exposed}")
-    implementation("org.jetbrains.exposed:exposed-dao:${bilboka.dependencies.Versions.exposed}")
-    implementation("org.jetbrains.exposed:exposed-jdbc:${bilboka.dependencies.Versions.exposed}")
-    implementation("org.jetbrains.exposed:exposed-java-time:${bilboka.dependencies.Versions.exposed}")
+    api("org.jetbrains.exposed:exposed-core:${bilboka.dependencies.Versions.exposed}")
+    api("org.jetbrains.exposed:exposed-dao:${bilboka.dependencies.Versions.exposed}")
+    api("org.jetbrains.exposed:exposed-jdbc:${bilboka.dependencies.Versions.exposed}")
+    api("org.jetbrains.exposed:exposed-java-time:${bilboka.dependencies.Versions.exposed}")
 
-    //  implementation("org.springframework.boot:spring-boot-starter-thymeleaf:3.0.4")
-    implementation("org.thymeleaf:thymeleaf:3.1.5.RELEASE")
-//    implementation("org.thymeleaf:thymeleaf-spring5:3.1.1.RELEASE")
-//    implementation("org.thymeleaf.extras:thymeleaf-extras-java8time:3.0.4.RELEASE")
+    implementation("org.thymeleaf:thymeleaf:3.1.7.RELEASE")
     implementation("org.xhtmlrenderer:flying-saucer-pdf:10.8.0")
 
-    implementation(project(":bilboka-autosys-integration"))
+    api(project(":bilboka-autosys-integration")) // Autosys-DTO-er er en del av core sitt API
 
     runtimeOnly("com.h2database:h2")
 

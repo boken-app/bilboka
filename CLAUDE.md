@@ -8,7 +8,7 @@ Bilboka ("car book") collects data about vehicles (fuel, maintenance, service, P
 
 ## Commands
 
-Use the root Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows). Each module also contains its own (outdated) wrapper; ignore those, builds are driven from the root. Gradle itself needs JDK 17+ to run (if the default `java` is older, set `JAVA_HOME`, e.g. `~/.jdks/corretto-17.0.6`). Compilation and tests use a Java 25 toolchain, which Gradle downloads automatically (foojay resolver in `settings.gradle.kts`) if it isn't installed.
+Use the root Gradle wrapper (`./gradlew`, or `gradlew.bat` on Windows); builds are driven from the root. Gradle itself needs JDK 17+ to run (if the default `java` is older, set `JAVA_HOME`, e.g. `~/.jdks/corretto-17.0.6`). Compilation and tests use a Java 25 toolchain, which Gradle downloads automatically (foojay resolver in `settings.gradle.kts`) if it isn't installed.
 
 The Java version is set in `Versions.java` (`buildSrc/.../dependencies/Dependencies.kt`) and applied to all projects as a toolchain in the root `build.gradle.kts`. When changing it, also update `system.properties` (Heroku runtime, and the JDK Heroku runs Gradle on, so the Gradle version must support it) and the JDK in `.github/workflows/build.yml`.
 
@@ -24,7 +24,7 @@ Running the app requires env vars: `DATABASE_URL` (Postgres URI, parsed in `Bilb
 Dependency direction (bottom → top):
 
 - `bilboka-autosys-integration` — OkHttp client for Statens vegvesen's Autosys/AKF vehicle data API.
-- `bilboka-core` — domain + persistence. Uses **JetBrains Exposed 1.x** (packages `org.jetbrains.exposed.v1.*`; DAO style: `object XxxTable : IntIdTable` + `class Xxx : IntEntity`), not JPA. Query operators like `eq` must be imported (`org.jetbrains.exposed.v1.core.eq`). Key services: `Book` (book entries: fuel, maintenance, service, events), `VehicleService`, `UserService`, `TripService`, fuel estimation, and PDF report generation (Thymeleaf template `report_template.html` → flying-saucer PDF).
+- `bilboka-core` — domain + persistence. Exposes Exposed and the autosys DTOs as `api` dependencies, since its entities and services use those types in their signatures; other modules must declare the dependencies they use themselves (no transitive leakage of `implementation` deps). Uses **JetBrains Exposed 1.x** (packages `org.jetbrains.exposed.v1.*`; DAO style: `object XxxTable : IntIdTable` + `class Xxx : IntEntity`), not JPA. Query operators like `eq` must be imported (`org.jetbrains.exposed.v1.core.eq`). Key services: `Book` (book entries: fuel, maintenance, service, events), `VehicleService`, `UserService`, `TripService`, fuel estimation, and PDF report generation (Thymeleaf template `report_template.html` → flying-saucer PDF).
 - `bilboka-messagebot` — transport-agnostic chat bot. Depends on core.
 - `bilboka-messenger-integration` — Facebook Messenger webhook (`/webhook`, signature-verified), Send/Profile API consumers, and the `BotMessenger` implementation. Depends on messagebot.
 - `bilboka-client` — DTOs shared with API consumers.
