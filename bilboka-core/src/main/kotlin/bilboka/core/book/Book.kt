@@ -35,30 +35,32 @@ class Book(
         source: String,
         isFull: Boolean = false
     ): BookEntry {
-        val vehicle = vehicleService.getVehicle(vehicleName)
-        val lastFuelEntry = vehicle.lastEntry(EntryType.FUEL) { it.odometer != null }
-        lastFuelEntry?.run {
-            if (odoReading != null && odoReading < odometer!!) {
-                throw OdometerShouldNotBeDecreasingException("Kilometerstand er lavere enn forrige", odometer!!)
+        return transaction {
+            val vehicle = vehicleService.getVehicle(vehicleName)
+            val lastFuelEntry = vehicle.lastEntry(EntryType.FUEL) { it.odometer != null }
+            lastFuelEntry?.run {
+                if (odoReading != null && odoReading < odometer!!) {
+                    throw OdometerShouldNotBeDecreasingException("Kilometerstand er lavere enn forrige", odometer!!)
+                }
+                if (dateTime != null && this.dateTime != null && dateTime < this.dateTime) {
+                    throw TimeShouldNotGoBackwardsException("Tidspunkt er lavere enn forrige", this.dateTime!!)
+                }
+                if (odoReading != null && odoReading > odometer!!.plus(REASONABLE_ODOMETER_INCREASE)) {
+                    throw OdometerWayTooLargeException("Unaturlig stor økning i kilometerstand. Er den feil?", odometer!!)
+                }
             }
-            if (dateTime != null && this.dateTime != null && dateTime < this.dateTime) {
-                throw TimeShouldNotGoBackwardsException("Tidspunkt er lavere enn forrige", this.dateTime!!)
-            }
-            if (odoReading != null && odoReading > odometer!!.plus(REASONABLE_ODOMETER_INCREASE)) {
-                throw OdometerWayTooLargeException("Unaturlig stor økning i kilometerstand. Er den feil?", odometer!!)
-            }
-        }
 
-        return addFuelForVehicle(
-            vehicle = vehicle,
-            enteredBy = enteredBy,
-            dateTime = dateTime,
-            odoReading = odoReading,
-            amount = amount,
-            costNOK = costNOK,
-            isFull = isFull,
-            source = source
-        )
+            addFuelForVehicle(
+                vehicle = vehicle,
+                enteredBy = enteredBy,
+                dateTime = dateTime,
+                odoReading = odoReading,
+                amount = amount,
+                costNOK = costNOK,
+                isFull = isFull,
+                source = source
+            )
+        }
     }
 
     fun addFuelForVehicle(
@@ -71,17 +73,19 @@ class Book(
         source: String,
         isFull: Boolean = false
     ): BookEntry {
-        val vehicle = vehicleService.getVehicle(vehicleName)
-        return addFuelForVehicle(
-            vehicle = vehicle,
-            enteredBy = enteredBy,
-            dateTime = dateTime,
-            odoReading = odoReading,
-            amount = amount,
-            costNOK = costNOK,
-            isFull = isFull,
-            source = source
-        )
+        return transaction {
+            val vehicle = vehicleService.getVehicle(vehicleName)
+            addFuelForVehicle(
+                vehicle = vehicle,
+                enteredBy = enteredBy,
+                dateTime = dateTime,
+                odoReading = odoReading,
+                amount = amount,
+                costNOK = costNOK,
+                isFull = isFull,
+                source = source
+            )
+        }
     }
 
     fun addFuelForVehicle(
@@ -94,16 +98,18 @@ class Book(
         source: String,
         isFull: Boolean = false
     ): BookEntry {
-        validateFuelEntry(vehicle, dateTime, odoReading, amount, costNOK)
-        return vehicle.addFuel(
-            enteredBy = enteredBy,
-            dateTime = dateTime,
-            odometer = odoReading,
-            amount = amount,
-            costNOK = costNOK,
-            isFull = isFull,
-            source = source
-        )
+        return transaction {
+            validateFuelEntry(vehicle, dateTime, odoReading, amount, costNOK)
+            vehicle.addFuel(
+                enteredBy = enteredBy,
+                dateTime = dateTime,
+                odometer = odoReading,
+                amount = amount,
+                costNOK = costNOK,
+                isFull = isFull,
+                source = source
+            )
+        }
     }
 
     private fun validateFuelEntry( // TODO mye av dette bør være generisk validering på alle entries

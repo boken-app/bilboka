@@ -4,7 +4,7 @@ Transport-agnostic: replies go through the `BotMessenger` interface, implemented
 
 - A new command must be added to `MessageBot.commandRegistry`. The first matching command wins, so order matters.
 - Commands extend `CarBookCommand` (requires a registered user) or `GeneralChatCommand` (anyone). Reuse the patterns in `RegexCheatSheet.kt` in `isMatch`.
-- Commands already run inside a database transaction, opened by `MessageBot.processMessage`.
+- Commands already run inside a database transaction, opened by `MessageBot.processMessage`. Always reply through `Conversation`: it queues replies and sends them after commit. If a command fails, the transaction is rolled back and the conversation, with its queued replies, is discarded.
 - Multi-step dialogs: `conversation.claim(this, state)` sends the next message to this command regardless of matching. Fetch the state with `conversation.withdrawClaim<State>(this)`. To ask for several values in sequence, use `DataCollectingChatState` and `askForNext`.
 - To support "angre", implement `Undoable<T>` and call `conversation.setUndoable(...)`.
 - For errors the user should see, throw `ImpossibleChatActionException` (or `ImpossibleBilbokaActionException` from core). `MessageBot` turns them into replies.

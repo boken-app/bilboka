@@ -17,6 +17,7 @@ internal class Conversation(
 
     private val duplicateBuster = DuplicateBuster(senderID)
     private var lastUndoable: UndoableEvent<Any>? = null
+    private val pendingReplies = mutableListOf<() -> Unit>()
     internal var claim: ConversationClaim<ChatCommand>? = null
 
     fun getSource(): String {
@@ -28,26 +29,47 @@ internal class Conversation(
             ?: throw DontKnowWithWhomException("Samtalen kjenner ikke til bruker med id $senderID for meldingskilde ${getSource()}")
     }
 
+    /** Svarene samles opp og sendes først med [sendPendingReplies], når transaksjonen er fullført. */
     fun sendReply(message: String) {
-        logger.debug("[meldingslogg] Sender melding '$message'")
-        botMessenger.sendMessage(
-            message.run { if (lastUndoable?.valid == true) "✅ $this" else this },
-            senderID
-        )
+        sendPlainReply(message.run { if (lastUndoable?.valid == true) "✅ $this" else this })
+    }
+
+    fun sendPlainReply(message: String) {
+        pendingReplies.add {
+            logger.debug("[meldingslogg] Sender melding '$message'")
+            botMessenger.sendMessage(message, senderID)
+        }
     }
 
     fun replyWithOptions(message: String, vararg options: Pair<String, String>) {
-        logger.debug("[meldingslogg] Sender melding '$message' med ${options.size} svaralternativer")
-        botMessenger.sendOptions(message, options.asList(), senderID)
+        pendingReplies.add {
+            logger.debug("[meldingslogg] Sender melding '$message' med ${options.size} svaralternativer")
+            botMessenger.sendOptions(message, options.asList(), senderID)
+        }
     }
 
     fun sendPdf(file: ByteArray, fileName: String) {
-        logger.debug("[meldingslogg] Sender pdf $fileName")
-        botMessenger.sendPdf(
-            file,
-            "$fileName.pdf",
-            senderID
-        )
+        pendingReplies.add {
+            logger.debug("[meldingslogg] Sender pdf $fileName")
+            botMessenger.sendPdf(
+                file,
+                "$fileName.pdf",
+                senderID
+            )
+        }
+    }
+
+    /** Dataene er allerede lagret her, så feil ved sending logges bare. */
+    fun sendPendingReplies() {
+        val replies = pendingReplies.toList()
+        pendingReplies.clear()
+        replies.forEach {
+            try {
+                it()
+            } catch (e: Exception) {
+                logger.error("Klarte ikke å sende svar til $senderID", e)
+            }
+        }
     }
 
     fun validate(message: String) {

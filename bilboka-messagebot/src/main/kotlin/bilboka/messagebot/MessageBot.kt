@@ -69,24 +69,43 @@ class MessageBot {
         try {
             val conversation = findConversationOrInitiateNew(senderID)
             conversation.validate(message)
-            transaction(transactionIsolation = Connection.TRANSACTION_SERIALIZABLE) {
-                maxAttempts = 2
-                runCommands(message, conversation)
-            }
+            runInTransaction(message, conversation)
+            conversation.sendPendingReplies()
         } catch (e: StopRepeatingYourselfException) {
-            botMessenger.sendMessage(
+            sendErrorReply(
                 "Nå sendte du det samme to ganger. 🧐 Om det var meningen, send på nytt etter 10 sekunder.",
                 senderID
             )
         } catch (e: VehicleNotFoundException) {
-            botMessenger.sendMessage("\uD83D\uDC40 Kjenner ikke til bil ${e.vehicleName}", senderID)
+            sendErrorReply("\uD83D\uDC40 Kjenner ikke til bil ${e.vehicleName}", senderID)
         } catch (e: ImpossibleChatActionException) {
-            botMessenger.sendMessage("🤖 Gikk ikke! ${e.message}", senderID)
+            sendErrorReply("🤖 Gikk ikke! ${e.message}", senderID)
         } catch (e: ImpossibleBilbokaActionException) {
-            botMessenger.sendMessage("Gikk ikke! ${e.message}", senderID)
+            sendErrorReply("Gikk ikke! ${e.message}", senderID)
         } catch (e: Exception) {
             logger.error("Feil ved prosessering av melding '$message'", e)
-            botMessenger.sendMessage("Det skjedde noe feil. 😵 (${e.message})", senderID)
+            sendErrorReply("Det skjedde noe feil. 😵 (${e.message})", senderID)
+        }
+    }
+
+    private fun runInTransaction(message: String, conversation: Conversation) {
+        try {
+            transaction(transactionIsolation = Connection.TRANSACTION_SERIALIZABLE) {
+                maxAttempts = 1 // Kommandoene endrer samtalen underveis, så de kan ikke kjøres på nytt
+                runCommands(message, conversation)
+            }
+        } catch (e: Exception) {
+            // Samtalen kan ha svar, angre-handling eller bruker som ikke ble lagret. Neste melding starter en ny.
+            ConversationBank.remove(conversation)
+            throw e
+        }
+    }
+
+    private fun sendErrorReply(message: String, senderID: String) {
+        try {
+            botMessenger.sendMessage(message, senderID)
+        } catch (e: Exception) {
+            logger.error("Klarte ikke å sende feilmelding til $senderID", e)
         }
     }
 
@@ -112,10 +131,7 @@ class MessageBot {
         if (noMatches) {
             logger.debug("Matchet ingen chatregel")
             // TODO prøve å legge til som kommentar
-            botMessenger.sendMessage(
-                FALLBACK_MESSAGE,
-                conversation.senderID
-            )
+            conversation.sendPlainReply(FALLBACK_MESSAGE)
         }
     }
 
@@ -150,6 +166,10 @@ class MessageBot {
         fun initiate(conversation: Conversation): Conversation {
             conversations[key(conversation.senderID, conversation.getSource())] = conversation
             return conversation
+        }
+
+        fun remove(conversation: Conversation) {
+            conversations.remove(key(conversation.senderID, conversation.getSource()))
         }
 
         private fun key(sender: String, sourceID: String): String {
