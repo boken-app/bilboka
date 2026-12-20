@@ -3,6 +3,7 @@ package bilboka.core.report
 import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EntryType
 import bilboka.core.book.domain.sort
+import bilboka.core.trips.domain.Trip
 import org.springframework.stereotype.Service
 import org.thymeleaf.TemplateEngine
 import org.thymeleaf.context.Context
@@ -18,17 +19,27 @@ import kotlin.text.Charsets.UTF_8
 class ReportGenerator {
     companion object {
         const val TEMPLATE_NAME = "report_template"
+        const val TRIP_TEMPLATE_NAME = "trip_report_template"
     }
 
     fun generateReport(header: String, entries: List<BookEntry>): ByteArray {
-        return generatePdfFromHtml(parseThymeleafTemplate(Context().apply {
-            setVariable("header", header)
+        return generatePdfFromHtml(parseThymeleafTemplate(TEMPLATE_NAME, reportContext(header).apply {
             setVariable("entries", entries.sort().map { it.toReportEntry() })
-            setVariable("logo", "classpath:logo/logo.png")
         }))
     }
 
-    private fun parseThymeleafTemplate(context: Context): String {
+    fun generateTripReport(header: String, trips: List<Trip>): ByteArray {
+        return generatePdfFromHtml(parseThymeleafTemplate(TRIP_TEMPLATE_NAME, reportContext(header).apply {
+            setVariable("trips", trips.sortedBy { it.dateTimeStart }.map { it.toReportEntry() })
+        }))
+    }
+
+    private fun reportContext(header: String) = Context().apply {
+        setVariable("header", header)
+        setVariable("logo", "classpath:logo/logo.png")
+    }
+
+    private fun parseThymeleafTemplate(templateName: String, context: Context): String {
         val templateEngine = TemplateEngine()
         ClassLoaderTemplateResolver().apply {
             suffix = ".html"
@@ -38,7 +49,7 @@ class ReportGenerator {
             templateEngine.setTemplateResolver(it)
         }
 
-        return templateEngine.process(TEMPLATE_NAME, context)
+        return templateEngine.process(templateName, context)
     }
 
     private fun generatePdfFromHtml(html: String): ByteArray {
@@ -65,6 +76,15 @@ fun BookEntry.toReportEntry(): ReportEntry {
     )
 }
 
+fun Trip.toReportEntry(): TripReportEntry {
+    return TripReportEntry(
+        name = tripName,
+        startDate = dateTimeStart.format(ofPattern("dd.MM.yyyy")),
+        endDate = dateTimeEnd?.format(ofPattern("dd.MM.yyyy")) ?: "(pågår)",
+        distance = distanceInKilometers()?.toString() ?: "-"
+    )
+}
+
 fun BookEntry.findType(): String {
     return when (type) {
         EntryType.MAINTENANCE -> maintenanceItem?.item ?: "Udefinert vedlikehold"
@@ -73,6 +93,13 @@ fun BookEntry.findType(): String {
         else -> type.name
     }
 }
+
+class TripReportEntry(
+    val name: String,
+    val startDate: String,
+    val endDate: String,
+    val distance: String
+)
 
 class ReportEntry(
     val date: String,

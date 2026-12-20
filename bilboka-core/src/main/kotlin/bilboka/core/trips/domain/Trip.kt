@@ -46,6 +46,11 @@ class Trip(id: EntityID<Int>) : IntEntity(id) {
         }
     }
 
+    fun distanceInKilometers(): Int? {
+        return odometerEnd?.minus(odometerStart)
+            ?.let { vehicle.odometerUnit?.convertToKilometers(it) ?: it }
+    }
+
     fun isActive(): Boolean {
         return dateTimeEnd == null
     }

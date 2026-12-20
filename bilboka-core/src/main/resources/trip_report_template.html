@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <style th:replace="~{report_common :: styles}"></style>
+</head>
+<body>
+
+<!-- Header Table -->
+<table th:replace="~{report_common :: header}"></table>
+
+<!-- Main Content Table -->
+<table class="main-table">
+    <tr>
+        <th>Tur</th>
+        <th>Startdato</th>
+        <th>Sluttdato</th>
+        <th>Distanse (km)</th>
+    </tr>
+    <tr th:each="trip : ${trips}">
+        <td th:text="${trip.name}">Påsketur</td>
+        <td th:text="${trip.startDate}">01.01.2011</td>
+        <td th:text="${trip.endDate}">03.01.2011</td>
+        <td th:text="${trip.distance}">234</td>
+    </tr>
+</table>
+</body>
+</html>

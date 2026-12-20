@@ -51,7 +51,7 @@ class MessageBot {
             VehicleInfoDekkOgFelg(vehicleService, userService),
             VehicleInfoDimensjoner(vehicleService, userService),
             TankEstimate(vehicleService, userService),
-            ReportGetter(book, vehicleService, userService),
+            ReportGetter(book, vehicleService, tripService, userService),
             UserInfo(),
             RegisterUser(userService),
             UndoLast(userService),

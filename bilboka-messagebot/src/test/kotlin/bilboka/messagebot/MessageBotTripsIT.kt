@@ -1,5 +1,6 @@
 package bilboka.messagebot;
 
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 
 class MessageBotTripsIT : AbstractMessageBotIT() {
@@ -23,6 +24,8 @@ class MessageBotTripsIT : AbstractMessageBotIT() {
             message = "avslutt tur xc70 45777",
             reply = { it.contains("Kjørt 100 km") },
         )
+        messageBot.processMessage("tur-rapport xc70", validSender)
+        assertThat(testMessenger.fileSent).isNotNull
     }
 
     @Test
