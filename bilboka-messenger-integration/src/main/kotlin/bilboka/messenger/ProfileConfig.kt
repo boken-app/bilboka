@@ -49,6 +49,10 @@ class ProfileConfig(
                                     payload = "rapport vedl"
                                 ),
                                 PersistentMenuItem(
+                                    title = "Turrapport",
+                                    payload = "turrapport"
+                                ),
+                                PersistentMenuItem(
                                     title = "Tank-estimat",
                                     payload = "estimat"
                                 ),

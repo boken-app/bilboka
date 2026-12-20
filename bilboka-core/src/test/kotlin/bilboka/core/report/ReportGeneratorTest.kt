@@ -4,8 +4,10 @@ import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EntryType
 import bilboka.core.book.domain.EventType
 import bilboka.core.book.domain.MaintenanceItem
+import bilboka.core.trips.TripSummary
 import io.mockk.every
 import io.mockk.mockk
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.slf4j.LoggerFactory
 import java.nio.file.Files
@@ -27,6 +29,46 @@ internal class ReportGeneratorTest {
         val report = ReportGenerator().generateReport("En testrapport!", mockEntries())
         saveFile(report)
     }
+
+    @Test
+    fun testTripReport() {
+        val report = ReportGenerator().generateTripReport("En turrapport!", listOf(trip, activeTrip))
+        assertThat(report).isNotEmpty()
+        saveFile(report)
+    }
+
+    @Test
+    fun tripReportEntry() {
+        val entry = trip.toReportEntry()
+
+        assertThat(entry.name).isEqualTo("Påsketur")
+        assertThat(entry.startDate).isEqualTo("28.03.2024")
+        assertThat(entry.endDate).isEqualTo("01.04.2024")
+        assertThat(entry.distance).isEqualTo("350")
+        assertThat(entry.liters).isEqualTo("28,4")
+        assertThat(entry.litersPer10Km).isEqualTo("0,81")
+        assertThat(entry.fuelCostNOK).isEqualTo("568")
+    }
+
+    @Test
+    fun tripReportEntry_activeTrip() {
+        val entry = activeTrip.toReportEntry()
+
+        assertThat(entry.endDate).isEqualTo("(pågår)")
+        assertThat(listOf(entry.distance, entry.liters, entry.litersPer10Km, entry.fuelCostNOK)).containsOnly("-")
+    }
+
+    private val trip = TripSummary(
+        name = "Påsketur",
+        start = LocalDateTime.of(2024, 3, 28, 12, 0),
+        end = LocalDateTime.of(2024, 4, 1, 12, 0),
+        distanceInKilometers = 350,
+        liters = 28.42,
+        litersPer10Km = 0.812,
+        fuelCostNOK = 568.4
+    )
+
+    private val activeTrip = TripSummary(name = "Sommertur", start = LocalDateTime.of(2024, 7, 1, 12, 0))
 
     private fun mockEntries(): List<BookEntry> {
         return mutableListOf<BookEntry>().apply {

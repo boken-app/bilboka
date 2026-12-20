@@ -29,7 +29,7 @@ internal class TripEnder(
                         VEHICLE_REGEX.find(message)
                             ?.let { vehicleService.getVehicle(it.value) }
 
-                    State.TripStartDataTypes.ODOMETER -> message.toInt()
+                    State.TripStartDataTypes.ODOMETER -> message.toOdometer()
                 }
             }
         } ?: firstAttempt(message)
@@ -44,16 +44,12 @@ internal class TripEnder(
     }
 
     private fun Conversation.replyWithTripStats(vehicle: Vehicle, endedTrip: Trip?) {
-        endedTrip?.apply {
-            val odoDiff = odometerEnd!! - odometerStart
-            val kilometers = vehicle.odometerUnit?.convertToKilometers(odoDiff) ?: odoDiff
-            val consumption = vehicle.consumptionBetween(odometerStart, odometerEnd!!)
+        endedTrip?.let { tripService.getSummary(it) }?.apply {
             sendReply(
-                "🏁 Avsluttet tur '$tripName'. " +
-                        "Kjørt $kilometers km og brukt ca. ${
-                            consumption?.amountPerDistance()?.times(odoDiff.toDouble())?.formatShort() ?: "(ukjent)"
-                        } liter drivstoff (${consumption?.litersPer10Km()?.format() ?: "(ukjent)"} l/mil) " +
-                        consumption?.costEstimate?.let { "Beregnet kostnad: ${it.formatShort()} kr" }
+                "🏁 Avsluttet tur '$name'. " +
+                        "Kjørt $distanceInKilometers km og brukt ca. ${liters?.formatShort() ?: "(ukjent)"} liter drivstoff " +
+                        "(${litersPer10Km?.format() ?: "(ukjent)"} l/mil)." +
+                        (fuelCostNOK?.let { " Beregnet kostnad: ${it.formatShort()} kr" } ?: "")
             )
         } ?: sendReply("Ingen tur å avslutte for ${vehicle.name}")
     }
@@ -62,7 +58,7 @@ internal class TripEnder(
         return State().apply {
             with(StringMatchExtractor(message)) {
                 extract(endTripMatcher) {}
-                extract(ODOMETER_REGEX) { it.toInt() }
+                extract(ODOMETER_REGEX) { it.toOdometer() }
                     .also { odometer.content = it }
                 extract(VEHICLE_REGEX) { vehicleService.findVehicle(it) }
                     .also { vehicle.content = it }

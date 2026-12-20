@@ -50,7 +50,7 @@ internal class ServiceAdder(
             odometer.isUnknown = true
         } else {
             with(StringMatchExtractor(message)) {
-                extract(ODOMETER_REGEX) { it.toInt() }
+                extract(ODOMETER_REGEX) { it.toOdometer() }
                     .also { odometer.content = it }
             }
         }

@@ -49,7 +49,7 @@ internal class MaintenanceAdder(
             } else {
                 it.recordProvidedData(message) {
                     when (this) {
-                        State.MaintenanceDataType.ODOMETER -> message.toInt()
+                        State.MaintenanceDataType.ODOMETER -> message.toOdometer()
                         State.MaintenanceDataType.VEHICLE -> vehicleRegex.find(message)
                             ?.run { vehicleService.getVehicle(value) }
                         State.MaintenanceDataType.MAINTENANCEITEM -> findMaintenanceItem(message)
@@ -113,7 +113,7 @@ internal class MaintenanceAdder(
     private fun State.extractAsMuchAsPossible(message: String): String {
         return StringMatchExtractor(message)
             .apply { extract(keywordRegex) {} }
-            .apply { extract(ODOMETER_REGEX) { it.toInt() }.also { odometer.content = it } }
+            .apply { extract(ODOMETER_REGEX) { it.toOdometer() }.also { odometer.content = it } }
             .apply {
                 extract(vehicleRegex) {
                     vehicleService.findVehicle(it)
