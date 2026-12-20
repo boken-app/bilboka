@@ -292,14 +292,16 @@ class Book(
     }
 
     private fun reportIfNotEmpty(header: String, entries: List<BookEntry>): ByteArray? {
-        return entries.takeIf { it.isNotEmpty() }?.let {
+        return entries.filterNot { it.isTripEvent() }.takeIf { it.isNotEmpty() }?.let {
             reportGenerator.generateReport(
                 header = header,
-                entries = entries
+                entries = it
             )
         }
     }
 }
+
+private fun BookEntry.isTripEvent() = event == EventType.TRIP_START || event == EventType.TRIP_END
 
 private fun BookEntry.checkIfDuplicate(odoReading: Int?, amount: Double?, costNOK: Double?) {
     if (this.odometer == odoReading
