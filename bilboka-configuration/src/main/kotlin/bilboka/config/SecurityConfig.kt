@@ -36,6 +36,7 @@ class SecurityConfig {
                 it.ignoringRequestMatchers("/webhook")
             }
             .authorizeHttpRequests {
+                // Path patterns can't have ** in the middle, so the sample endpoints are listed one by one
                 it.requestMatchers(
                     "/",
                     "/webhook",
@@ -44,7 +45,7 @@ class SecurityConfig {
                     "/vehicles/*/sample",
                     "/vehicles/*/entries/sample",
                     "/vehicles/*/datapoints/sample",
-                    "/error",
+                    "/error", // Error dispatches are also authorized. Without this, sendError(400) becomes 401
                 ).permitAll()
                 it.anyRequest().authenticated()
             }

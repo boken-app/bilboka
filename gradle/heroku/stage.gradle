@@ -1,3 +1,5 @@
 // Heroku runs `./gradlew stage`. The Procfile starts the jar from bootJar.
+// Don't use Shadow: the auto-configuration is spread over many jars, and a shadow jar can overwrite their
+// META-INF/spring/*.imports files.
 task stage(dependsOn: ['clean', 'bootJar'])
 bootJar.mustRunAfter(clean)
