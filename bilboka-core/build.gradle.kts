@@ -29,8 +29,6 @@ dependencies {
 
     api(project(":bilboka-autosys-integration")) // Autosys-DTO-er er en del av core sitt API
 
-    runtimeOnly("com.h2database:h2")
-
     testImplementation(bilboka.dependencies.Libs.mockk)
 }
 

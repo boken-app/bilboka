@@ -10,6 +10,7 @@ group = "bilboka"
 version = "0.0.1-SNAPSHOT"
 
 dependencies {
+    implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("tools.jackson.module:jackson-module-kotlin")
 
     implementation(platform(bilboka.dependencies.Libs.okHttp))

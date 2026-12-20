@@ -1,16 +1,21 @@
 package bilboka.messenger
 
+import jakarta.validation.constraints.NotBlank
 import org.springframework.boot.context.properties.ConfigurationProperties
-import org.springframework.stereotype.Component
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.annotation.Configuration
+import org.springframework.validation.annotation.Validated
 
-@Component
 @ConfigurationProperties("messenger")
-class MessengerProperties {
+@Validated
+class MessengerProperties(
+    @field:NotBlank val verifyToken: String,
+    @field:NotBlank val pageAccessToken: String,
+    @field:NotBlank val sendUrl: String,
+    @field:NotBlank val profileUrl: String,
+    @field:NotBlank val appSecret: String,
+)
 
-    lateinit var verifyToken: String
-    lateinit var pageAccessToken: String
-    lateinit var sendUrl: String
-    lateinit var profileUrl: String
-    lateinit var appSecret: String
-
-}
+@Configuration
+@EnableConfigurationProperties(MessengerProperties::class)
+class MessengerConfig

@@ -1,7 +1,10 @@
 package bilboka.config
 
 import bilboka.security.AuthenticationFilter
-import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
+import org.springframework.boot.web.servlet.FilterRegistrationBean
+import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -14,24 +17,24 @@ import jakarta.servlet.http.HttpServletResponse
 
 @Configuration
 @EnableWebSecurity
+@EnableConfigurationProperties(WebProperties::class)
 class SecurityConfig {
     companion object {
         private val logger = org.slf4j.LoggerFactory.getLogger(SecurityConfig::class.java)
     }
 
-    @Autowired
-    lateinit var authenticationFilter: AuthenticationFilter
-
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain {
+    fun securityFilterChain(
+        http: HttpSecurity,
+        authenticationFilter: ObjectProvider<AuthenticationFilter>, // Finnes bare når bilboka.web.enabled er true
+    ): SecurityFilterChain {
+        authenticationFilter.ifAvailable
+            ?.let { http.addFilterBefore(it, UsernamePasswordAuthenticationFilter::class.java) }
+            ?: logger.info("API-autentisering er av (bilboka.web.enabled=false), stier som krever innlogging gir 401")
         http
             .csrf {
                 it.ignoringRequestMatchers("/webhook")
             }
-            .addFilterBefore(
-                authenticationFilter,
-                UsernamePasswordAuthenticationFilter::class.java
-            )
             .authorizeHttpRequests {
                 it.requestMatchers(
                     "/",
@@ -62,5 +65,14 @@ class SecurityConfig {
 
         return http.build()
     }
+
+    /**
+     * Spring Boot registrerer alle Filter-bønner direkte i servlet-containeren. AuthenticationFilter skal bare
+     * kjøre i Spring Security-kjeden (lagt til over), så den automatiske registreringen skrus av.
+     */
+    @Bean
+    @ConditionalOnBooleanProperty("bilboka.web.enabled")
+    fun authenticationFilterRegistration(filter: AuthenticationFilter) =
+        FilterRegistrationBean(filter).apply { isEnabled = false }
 
 }

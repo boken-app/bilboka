@@ -40,9 +40,13 @@ internal class MessengerSendAPIConsumerIT {
             "http://localhost:%s",
             mockBackEnd.port
         )
-        val messengerProperties = MessengerProperties()
-        messengerProperties.sendUrl = testUrl
-        messengerProperties.pageAccessToken = pageAccessToken
+        val messengerProperties = MessengerProperties(
+            verifyToken = "verify",
+            pageAccessToken = pageAccessToken,
+            sendUrl = testUrl,
+            profileUrl = "http://ikke.i.bruk",
+            appSecret = "secret",
+        )
         sendConsumer = MessengerSendAPIConsumer(messengerProperties)
     }
 

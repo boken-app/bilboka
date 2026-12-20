@@ -10,12 +10,8 @@ import okhttp3.mockwebserver.MockWebServer
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.*
 import org.junit.jupiter.api.Assertions.*
-import org.junit.jupiter.api.extension.ExtendWith
-import org.springframework.test.context.junit.jupiter.SpringExtension
 
-@ExtendWith(SpringExtension::class)
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@Disabled // TODO enable hvis prop injection noen gang fungerer
 internal class AkfDatautleveringConsumerTest {
     private val mapper = jacksonObjectMapper()
 
@@ -42,10 +38,9 @@ internal class AkfDatautleveringConsumerTest {
             "http://localhost:%s",
             mockBackEnd.port
         )
-        val autosysProperties = AutosysProperties()
-        autosysProperties.akfDatautleveringUrl = testUrl
-        autosysProperties.apiKey = apiKey
-        akfDatautleveringConsumer = AkfDatautleveringConsumer()
+        akfDatautleveringConsumer = AkfDatautleveringConsumer(
+            AutosysProperties(akfDatautleveringUrl = testUrl, apiKey = apiKey)
+        )
     }
 
     @Test

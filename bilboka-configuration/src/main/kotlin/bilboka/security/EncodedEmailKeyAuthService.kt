@@ -1,9 +1,10 @@
 package bilboka.security
 
+import bilboka.config.WebProperties
 import bilboka.core.user.UserService
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBooleanProperty
 import org.springframework.security.access.AccessDeniedException
 import org.springframework.security.authentication.BadCredentialsException
 import org.springframework.security.core.authority.AuthorityUtils
@@ -17,17 +18,18 @@ import javax.crypto.Cipher
 import jakarta.servlet.http.HttpServletRequest
 
 @Service
+@ConditionalOnBooleanProperty("bilboka.web.enabled")
 class EncodedEmailKeyAuthService(
-    private val userService: UserService
+    private val userService: UserService,
+    webProperties: WebProperties,
 ) {
+    // Leses én gang ved oppstart, så en ugyldig nøkkel stopper oppstarten i stedet for å gi feil på hver forespørsel
+    private val privateKey: PrivateKey = parsePrivateKey(webProperties.privateKey.orEmpty())
+
     companion object {
         const val AUTH_TOKEN_HEADER = "X-API-KEY"
         private val log: Logger = LoggerFactory.getLogger(EncodedEmailKeyAuthService::class.java)
     }
-
-    @Value("\${bilboka.web.privateKey:key}")
-    lateinit var privateKeyProp: String
-    private val privateKeyEnv = System.getenv("WEB_PRIVATE_KEY")
 
     fun hasApiKey(request: HttpServletRequest): Boolean =
         !request.getHeader(AUTH_TOKEN_HEADER).isNullOrBlank()
@@ -44,7 +46,7 @@ class EncodedEmailKeyAuthService(
     private fun decodeTokenToEmail(token: String): String? {
         val decryptedBytes = try {
             val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
-                .apply { init(Cipher.DECRYPT_MODE, privateKey()) }
+                .apply { init(Cipher.DECRYPT_MODE, privateKey) }
             cipher.doFinal(Base64.getDecoder().decode(token.trim()))
         } catch (e: IllegalArgumentException) { // Ikke gyldig Base64
             throw BadCredentialsException("API key is not valid Base64", e)
@@ -60,17 +62,17 @@ class EncodedEmailKeyAuthService(
             }
     }
 
-    fun privateKey(): PrivateKey {
-        val privateKeyPEM = (privateKeyEnv ?: privateKeyProp)
+    private fun parsePrivateKey(pem: String): PrivateKey {
+        val base64 = pem
             .replace("-----BEGIN PRIVATE KEY-----", "")
             .replace("-----END PRIVATE KEY-----", "")
             .replace("\\s".toRegex(), "")
 
-        val encoded = Base64.getDecoder().decode(privateKeyPEM)
-        val keySpec = PKCS8EncodedKeySpec(encoded)
-        val keyFactory = KeyFactory.getInstance("RSA")
-
-        return keyFactory.generatePrivate(keySpec)
+        return try {
+            KeyFactory.getInstance("RSA").generatePrivate(PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)))
+        } catch (e: Exception) {
+            throw IllegalStateException("bilboka.web.private-key (WEB_PRIVATE_KEY) er ikke en gyldig RSA-privatnøkkel (PKCS#8)", e)
+        }
     }
 
     fun String.getAsEmail(): String? {
