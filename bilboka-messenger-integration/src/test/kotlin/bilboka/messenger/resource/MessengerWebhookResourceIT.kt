@@ -30,6 +30,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import java.net.URI
 import java.util.Collections.emptyList
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
@@ -376,6 +377,23 @@ internal class MessengerWebhookResourceIT {
                 .andExpect(status().isBadRequest)
 
             verify { messengerSendAPIConsumer wasNot Called }
+        }
+
+        @Test
+        fun signatureIsRequiredForEncodedPath() {
+            mvc.perform(
+                post(URI.create("/%77ebhook"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        asJsonString(
+                            MessengerWebhookRequest(
+                                requestObject = "page",
+                                entry = emptyList()
+                            )
+                        )
+                    )
+            )
+                .andExpect(status().isBadRequest)
         }
 
         @Test
