@@ -6,6 +6,7 @@ import bilboka.messenger.consumer.MessengerSendAPIConsumer
 import bilboka.messenger.dto.*
 import bilboka.messenger.resource.MessengerWebhookConfig.WEBHOOK_URL
 import bilboka.messenger.service.FacebookMessageHandler
+import bilboka.messenger.service.IncomingMessageQueue
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import com.ninjasquad.springmockk.MockkBean
 import com.ninjasquad.springmockk.MockkSpyBean
@@ -51,6 +52,9 @@ internal class MessengerWebhookResourceIT {
 
     @Autowired
     lateinit var mvc: MockMvc
+
+    @Autowired
+    lateinit var incomingMessageQueue: IncomingMessageQueue
 
     @Autowired
     lateinit var botMessenger: BotMessenger
@@ -309,7 +313,7 @@ internal class MessengerWebhookResourceIT {
                                     personWithId("354"),
                                     null,
                                     PostbackReceived(
-                                        "1234L2",
+                                        "1234L3",
                                         "TITLE",
                                         "yes"
                                     )
@@ -322,6 +326,20 @@ internal class MessengerWebhookResourceIT {
                 .andExpect(status().isOk).andExpect(okResponseContent())
 
             verify(exactly = 1) { messengerSendAPIConsumer.sendMessage(any()) }
+        }
+
+        @Test
+        fun queueDoesNotAcceptMessage_returnsServiceUnavailable() {
+            incomingMessageQueue.stop()
+
+            postAsJson(
+                MessengerWebhookRequest(
+                    requestObject = "page", entry = listOf(
+                        FacebookEntry(id = "123", time = 123L, messaging = emptyList())
+                    )
+                )
+            )
+                .andExpect(status().isServiceUnavailable)
         }
 
         @Test
@@ -384,7 +402,12 @@ internal class MessengerWebhookResourceIT {
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("x-hub-signature-256", "sha256=${jsonString.hash("totallyLegitIPromise")}")
                     .content(jsonString)
-            )
+            ).also { waitUntilProcessed() }
+        }
+
+        private fun waitUntilProcessed() {
+            incomingMessageQueue.stop()
+            incomingMessageQueue.start()
         }
 
         private fun personWithId(id: String): Map<String, String> {
