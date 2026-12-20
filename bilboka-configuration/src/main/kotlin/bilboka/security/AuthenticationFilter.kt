@@ -44,6 +44,8 @@ class AuthenticationFilter : OncePerRequestFilter() {
         try {
             SecurityContextHolder.getContext().authentication = encodedEmailKeyAuthService.getAuthentication(request)
         } catch (e: AccessDeniedException) {
+            // TODO Skal gi 403 når eposten ikke tilhører en bruker. Nå blir det 500, siden unntaket kastes utenfor
+            //  feilhåndteringen til Spring Security. Se også de deaktiverte testene i SecurityIntegrationTest.
             log.warn("Access denied for ${request.requestURI}: ${e.message}")
             throw e
         } catch (e: BadCredentialsException) {

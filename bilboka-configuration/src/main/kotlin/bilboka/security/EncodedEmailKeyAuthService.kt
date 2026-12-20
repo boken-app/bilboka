@@ -17,6 +17,7 @@ import java.util.*
 import javax.crypto.Cipher
 import jakarta.servlet.http.HttpServletRequest
 
+// TODO Før API-et tas i bruk: bytt til tilfeldige nøkler per bruker, som lagres hashet og kan trekkes tilbake
 @Service
 @ConditionalOnBooleanProperty("bilboka.web.enabled")
 class EncodedEmailKeyAuthService(
