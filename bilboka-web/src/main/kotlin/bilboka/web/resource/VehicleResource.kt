@@ -11,6 +11,8 @@ import bilboka.core.vehicle.VehicleMissingDataException
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.integration.autosys.consumer.KjoretoydataFeiletException
+import bilboka.integration.autosys.consumer.KjoretoydataIngenTreffException
+import bilboka.integration.autosys.dto.Kjoretoydata
 import bilboka.integration.autosys.dto.hasBevaringsverdig
 import bilboka.web.converter.EntryConverter.toDto
 import org.jetbrains.exposed.v1.dao.exceptions.EntityNotFoundException
@@ -21,6 +23,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.io.IOException
 import java.time.LocalDate
 
 @RestController
@@ -45,12 +48,12 @@ class VehicleResource(
         @PathVariable id: String // TODO mulighet for å hente på kjennemerke
     ): ResponseEntity<VehicleResponse> {
         return try {
+            val vehicleId = id.toInt()
+            // Utenfor transaksjonen, så databasetilkoblingen ikke holdes mens vi venter på Autosys
+            val autosysKjoretoydata = kjoretoydataIfFound(vehicleService.getVehicleById(vehicleId))
             transaction {
-                vehicleService.getVehicleById(id.toInt())
-                    .run { toRichResponse() }
-                    .let { ResponseEntity.ok(it) }
-                    ?: ResponseEntity.notFound().build()
-            }
+                vehicleService.getVehicleById(vehicleId).toRichResponse(autosysKjoretoydata)
+            }.let { ResponseEntity.ok(it) }
         } catch (e: NumberFormatException) {
             ResponseEntity.badRequest().build()
         } catch (e: EntityNotFoundException) {
@@ -73,8 +76,7 @@ class VehicleResource(
         )
     }
 
-    private fun Vehicle.toRichResponse(): VehicleResponse {
-        val autosysKjoretoydata = kjoretoydataIfFound(this)
+    private fun Vehicle.toRichResponse(autosysKjoretoydata: Kjoretoydata?): VehicleResponse {
         return VehicleResponse(
             id = id.value.toString(),
             name = name,
@@ -139,10 +141,16 @@ class VehicleResource(
         } ?: ResponseEntity.notFound().build()
     }
 
-    private fun kjoretoydataIfFound(it: Vehicle) = try {
-        vehicleService.getAutosysKjoretoydata(it.name)
+    private fun kjoretoydataIfFound(vehicle: Vehicle): Kjoretoydata? = try {
+        vehicleService.getAutosysKjoretoydata(vehicle)
     } catch (e: KjoretoydataFeiletException) {
-        logger.warn("Autosys-oppslag feilet ved henting av kjøretøy ${it.name}: ${e.message}", e)
+        logger.warn("Autosys-oppslag feilet ved henting av kjøretøy ${vehicle.name}: ${e.message}", e)
+        null
+    } catch (e: IOException) {
+        logger.warn("Fikk ikke kontakt med Autosys ved henting av kjøretøy ${vehicle.name}: ${e.message}", e)
+        null
+    } catch (e: KjoretoydataIngenTreffException) {
+        logger.info(e.message)
         null
     } catch (e: VehicleMissingDataException) {
         logger.info(e.message, e)
