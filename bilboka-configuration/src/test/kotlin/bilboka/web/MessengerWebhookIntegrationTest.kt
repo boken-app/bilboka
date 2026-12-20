@@ -7,6 +7,7 @@ import bilboka.messenger.dto.MessagingReceived
 import bilboka.messenger.dto.MessengerWebhookRequest
 import bilboka.messenger.resource.MessengerWebhookConfig
 import bilboka.messenger.resource.MessengerWebhookResource
+import bilboka.messenger.service.IncomingMessageQueue
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import com.ninjasquad.springmockk.MockkBean
 import io.mockk.clearAllMocks
@@ -47,6 +48,9 @@ class MessengerWebhookIntegrationTest {
 
     @Autowired
     lateinit var mvc: MockMvc
+
+    @Autowired
+    lateinit var incomingMessageQueue: IncomingMessageQueue
 
     @BeforeEach
     fun setUp() {
@@ -142,7 +146,12 @@ class MessengerWebhookIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .header("x-hub-signature-256", "sha256=${jsonString.hash("totallyLegitIPromise")}")
                     .content(jsonString)
-            )
+            ).also { waitUntilProcessed() }
+        }
+
+        private fun waitUntilProcessed() {
+            incomingMessageQueue.stop()
+            incomingMessageQueue.start()
         }
 
         private fun personWithId(id: String): Map<String, String> {
