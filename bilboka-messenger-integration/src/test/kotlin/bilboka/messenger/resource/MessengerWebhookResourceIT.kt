@@ -12,6 +12,7 @@ import com.ninjasquad.springmockk.MockkBean
 import com.ninjasquad.springmockk.MockkSpyBean
 import io.mockk.*
 import java.util.HexFormat
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Nested
@@ -20,6 +21,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest
 import org.springframework.context.annotation.ComponentScan
 import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.context.ContextConfiguration
 import org.springframework.test.web.servlet.MockMvc
@@ -55,6 +57,9 @@ internal class MessengerWebhookResourceIT {
 
     @Autowired
     lateinit var incomingMessageQueue: IncomingMessageQueue
+
+    @Autowired
+    lateinit var webhookResource: MessengerWebhookResource
 
     @Autowired
     lateinit var botMessenger: BotMessenger
@@ -391,6 +396,27 @@ internal class MessengerWebhookResourceIT {
 
             verify { messengerSendAPIConsumer wasNot Called }
             verify { facebookMessageHandler wasNot Called }
+        }
+
+        @Test
+        fun handlerVerifiesSignatureItself() {
+            val body = asJsonString(MessengerWebhookRequest(requestObject = "page", entry = emptyList()))
+
+            val response = webhookResource.post("sha256=${body.hash("wrongSecret")}", body.toByteArray())
+
+            assertThat(response.statusCode).isEqualTo(HttpStatus.FORBIDDEN)
+        }
+
+        @Test
+        fun signedRequestWithInvalidJson_returnsBadRequest() {
+            val body = "ikke json"
+            mvc.perform(
+                post("/$WEBHOOK_URL")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .header("x-hub-signature-256", "sha256=${body.hash("totallyLegitIPromise")}")
+                    .content(body)
+            )
+                .andExpect(status().isBadRequest)
         }
 
         private fun okResponseContent() = content().string("EVENT_RECEIVED")
