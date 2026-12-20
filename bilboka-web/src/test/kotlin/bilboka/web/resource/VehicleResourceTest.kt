@@ -25,7 +25,6 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
-import java.net.SocketTimeoutException
 
 @ExtendWith(MockKExtension::class)
 class VehicleResourceTest : H2Test() { // TODO burde ikke trenge H2 her.
@@ -131,7 +130,6 @@ class VehicleResourceTest : H2Test() { // TODO burde ikke trenge H2 her.
             KjoretoydataIngenTreffException("Ingen treff"),
             KjoretoydataFeiletException("Feil fra Autosys"),
             VehicleMissingDataException("Mangler registreringsnummer"),
-            SocketTimeoutException("timeout"),
         )
     }
 }

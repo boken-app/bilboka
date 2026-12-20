@@ -16,6 +16,7 @@ messenger:
 autosys:
   akf-datautlevering-url: ${AKF_DATAUTLEVERING_URL:}
   api-key: ${AUTOSYS_APIKEY:}
+  timeout: ${AUTOSYS_TIMEOUT:5s}
 
 bilboka:
   web:
