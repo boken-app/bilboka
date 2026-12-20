@@ -1,3 +1,3 @@
-// Heroku kjører `./gradlew stage`. Procfile starter jar-en fra bootJar.
+// Heroku runs `./gradlew stage`. The Procfile starts the jar from bootJar.
 task stage(dependsOn: ['clean', 'bootJar'])
 bootJar.mustRunAfter(clean)

@@ -12,14 +12,14 @@ allprojects {
         mavenCentral()
     }
 
-    // Java-versjonen settes i Versions.java. Kotlin-pluginen følger Java-toolchainen.
+    // The Java version is set in Versions.java. The Kotlin plugin follows the Java toolchain.
     extensions.configure<JavaPluginExtension> {
         toolchain.languageVersion.set(JavaLanguageVersion.of(Versions.java))
     }
 
     tasks.withType<Test> {
         useJUnitPlatform()
-        // ByteBuddy (via MockK) bruker sun.misc.Unsafe, som gir advarsler fra JDK 24+
+        // ByteBuddy (via MockK) uses sun.misc.Unsafe, which causes warnings from JDK 24+
         jvmArgs("--sun-misc-unsafe-memory-access=allow")
     }
 }

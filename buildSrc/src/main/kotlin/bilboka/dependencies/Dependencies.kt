@@ -3,12 +3,12 @@ package bilboka.dependencies
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 object Versions {
-    // Spring Boot-versjonen settes i buildSrc/build.gradle.kts (spring-boot-gradle-plugin)
+    // The Spring Boot version is set in buildSrc/build.gradle.kts (spring-boot-gradle-plugin)
 
-    const val java = 25 // Husk system.properties (Heroku) og CI
+    const val java = 25 // Remember system.properties (Heroku) and CI
 
     const val exposed = "1.6.1"
-    const val okHttp = "5.5.1" // Ikke lenger styrt av Spring Boot BOM
+    const val okHttp = "5.5.1" // No longer managed by the Spring Boot BOM
 
     const val springMockk = "5.0.1"
     const val mockk = "1.14.12"

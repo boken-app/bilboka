@@ -44,7 +44,6 @@ class SecurityConfig {
                     "/vehicles/*/sample",
                     "/vehicles/*/entries/sample",
                     "/vehicles/*/datapoints/sample",
-                    // Feilsider: ellers blir f.eks. sendError(400) fra webhook-filteret til 401
                     "/error",
                 ).permitAll()
                 it.anyRequest().authenticated()
@@ -67,8 +66,8 @@ class SecurityConfig {
     }
 
     /**
-     * Spring Boot registrerer alle Filter-bønner direkte i servlet-containeren. AuthenticationFilter skal bare
-     * kjøre i Spring Security-kjeden (lagt til over), så den automatiske registreringen skrus av.
+     * Spring Boot registers all Filter beans directly in the servlet container. AuthenticationFilter should only
+     * run in the Spring Security chain (added above), so the automatic registration is turned off.
      */
     @Bean
     @ConditionalOnBooleanProperty("bilboka.web.enabled")

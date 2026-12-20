@@ -8,9 +8,9 @@ val kotlinReflect = "org.jetbrains.kotlin:kotlin-reflect"
 val springBootStarter = "org.springframework.boot:spring-boot-starter"
 val springBootStarterJdbc = "org.springframework.boot:spring-boot-starter-jdbc"
 val springBootStarterTest = "org.springframework.boot:spring-boot-starter-test"
-val h2 = "com.h2database:h2" // Kun i tester. I produksjon skal en manglende database stoppe oppstarten
+val h2 = "com.h2database:h2" // Only in tests. In production, a missing database should stop startup
 
-// Versjoner styres av Spring Boot BOM
+// Versions are managed by the Spring Boot BOM
 val jUnitApi = "org.junit.jupiter:junit-jupiter-api"
 val jUnitEngine = "org.junit.jupiter:junit-jupiter-engine"
 val jUnitParams = "org.junit.jupiter:junit-jupiter-params"
