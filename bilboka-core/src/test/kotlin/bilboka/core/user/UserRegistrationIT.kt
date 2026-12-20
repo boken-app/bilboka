@@ -43,6 +43,14 @@ class UserRegistrationIT : H2Test() {
     }
 
     @Test
+    fun registeredForOneType_isNotFoundForAnotherType() {
+        val id = "2345"
+        userService.register("fb_messenger", id, theKey)
+
+        assertThat(userService.findUserByRegistration("web_email", id)).isNull()
+    }
+
+    @Test
     fun wrongKey_throwsExceptionAndDoesNotRegister() {
         val id = "2345"
 

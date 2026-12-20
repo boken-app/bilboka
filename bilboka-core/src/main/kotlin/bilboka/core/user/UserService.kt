@@ -12,8 +12,7 @@ class UserService {
     fun findUserByRegistration(regTypeID: String, id: String): User? {
         return transaction {
             UserRegistration.find {
-                UserRegistrations.registrationTypeID eq regTypeID
-                UserRegistrations.registeredID eq id
+                (UserRegistrations.registrationTypeID eq regTypeID) and (UserRegistrations.registeredID eq id)
             }.singleOrNull()?.user
         }
     }

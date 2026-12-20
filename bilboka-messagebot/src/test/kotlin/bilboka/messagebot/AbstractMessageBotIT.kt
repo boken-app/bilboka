@@ -74,7 +74,7 @@ abstract class AbstractMessageBotIT : H2Test() {
                 this.key = keyForNewUser
             }
         }
-        userService.register("regtype", validSender, key)
+        userService.register(testMessenger.sourceID, validSender, key)
     }
 
     @AfterEach
