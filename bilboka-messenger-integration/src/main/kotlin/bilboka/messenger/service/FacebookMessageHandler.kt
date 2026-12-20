@@ -24,6 +24,7 @@ class FacebookMessageHandler {
         if (entry.messaging.size == 1) {
             val messageEvent = entry.messaging[0]
             val senderPSID = messageEvent.sender?.get("id") ?: throw IllegalArgumentException("Mangler sender")
+            facebookMessenger.markSeen(senderPSID)
 
             if (messageEvent.postback?.payload != null) {
                 logger.info(format("Mottok postback (title=%s) fra PSID=%s", messageEvent.postback.title, senderPSID))

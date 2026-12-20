@@ -55,6 +55,7 @@ class MessengerWebhookIntegrationTest {
     @BeforeEach
     fun setUp() {
         justRun { messengerSendAPIConsumer.sendMessage(any()) }
+        justRun { messengerSendAPIConsumer.markSeen(any()) }
     }
 
     @AfterEach

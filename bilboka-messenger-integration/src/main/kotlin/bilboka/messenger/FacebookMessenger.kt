@@ -47,6 +47,10 @@ class FacebookMessenger(
         )
     }
 
+    fun markSeen(senderID: String) {
+        messengerConsumer.markSeen(senderID)
+    }
+
     private fun sendReply(text: String, recipientPSID: String) {
         messengerConsumer.sendMessage(
             FacebookSendRequest(

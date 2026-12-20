@@ -12,6 +12,14 @@ data class FacebookSendRequest(
     val message: FacebookMessage? = null,
 ) : Serializable
 
+/** Handling uten melding, f.eks. "mark_seen". Facebook godtar ikke "message" i samme forespørsel. */
+data class SenderActionRequest(
+    val recipient: Map<String, String>,
+    @param:JsonProperty("sender_action")
+    @get:JsonProperty("sender_action")
+    val senderAction: String,
+) : Serializable
+
 data class FacebookMessage(
     @JsonInclude(Include.NON_NULL) val text: String? = null,
     @JsonInclude(Include.NON_NULL) val attachment: Attachment? = null,

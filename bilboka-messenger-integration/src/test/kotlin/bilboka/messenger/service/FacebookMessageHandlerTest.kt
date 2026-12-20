@@ -8,6 +8,8 @@ import io.mockk.impl.annotations.MockK
 import io.mockk.junit5.MockKExtension
 import io.mockk.justRun
 import io.mockk.verify
+import io.mockk.verifyOrder
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 
@@ -25,6 +27,23 @@ internal class FacebookMessageHandlerTest {
 
     private val senderID = "123"
     private val testMessage = "Hei test!"
+
+    @BeforeEach
+    fun setUp() {
+        justRun { facebookMessenger.markSeen(any()) }
+    }
+
+    @Test
+    fun handleMessage_marksAsSeenBeforeProcessing() {
+        justRun { messageBot.processMessage(any(), any()) }
+
+        responderService.handleMessage(messageWithText())
+
+        verifyOrder {
+            facebookMessenger.markSeen(senderID)
+            messageBot.processMessage(testMessage, senderID)
+        }
+    }
 
     @Test
     fun handleMessageWithText() {
