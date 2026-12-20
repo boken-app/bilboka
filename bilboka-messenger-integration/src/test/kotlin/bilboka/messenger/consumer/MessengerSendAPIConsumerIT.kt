@@ -85,6 +85,20 @@ internal class MessengerSendAPIConsumerIT {
     }
 
     @Test
+    fun markSeen_sendsActionWithoutWaitingForResponse() {
+        // Serveren svarer ikke før vi legger et svar i køen, så et blokkerende kall ville feilet her
+        sendConsumer.markSeen("123")
+
+        val takeRequest = mockBackEnd.takeRequest()
+        mockBackEnd.enqueue(MockResponse())
+
+        assertThat(takeRequest.method).isEqualTo("POST")
+        assertThat(takeRequest.requestUrl.toStr()).contains(pageAccessToken)
+        assertThat(takeRequest.body.readUtf8())
+            .isEqualTo("{\"recipient\":{\"id\":\"123\"},\"sender_action\":\"mark_seen\"}")
+    }
+
+    @Test
     fun sendFileWorks() {
         mockBackEnd.enqueue(
             MockResponse()

@@ -67,6 +67,7 @@ internal class MessengerWebhookResourceIT {
     @BeforeEach
     fun setUp() {
         justRun { messengerSendAPIConsumer.sendMessage(any()) }
+        justRun { messengerSendAPIConsumer.markSeen(any()) }
         every { messageBot.processMessage(any(), any()) } answers { botMessenger.sendMessage("Et svar!", secondArg()) }
     }
 
