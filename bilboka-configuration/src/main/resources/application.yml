@@ -1,13 +1,11 @@
 server:
-  port: ${PORT:8080} # Heroku bestemmer porten
+  port: ${PORT:8080} # Heroku decides the port
 
 spring:
   web:
-    locale: "no" # Må quotes, ellers leser YAML det som false
-  # Databasen (både Flyway og Exposed) settes opp fra SPRING_DATASOURCE_URL/USERNAME/PASSWORD
+    locale: "no"
+  # The database (both Flyway and Exposed) is configured from SPRING_DATASOURCE_URL/USERNAME/PASSWORD
 
-# Tom default (":}") på påkrevde verdier: da stopper valideringen (@NotBlank) oppstarten med en tydelig
-# melding hvis env-varen mangler. Uten default ville Spring beholdt "${...}" som verdi.
 messenger:
   verify-token: ${MESSENGER_VERIFY_TOKEN:}
   page-access-token: ${MESSENGER_PAGE_ACCESS_TOKEN:}

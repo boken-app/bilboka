@@ -23,7 +23,7 @@ class EncodedEmailKeyAuthService(
     private val userService: UserService,
     webProperties: WebProperties,
 ) {
-    // Leses én gang ved oppstart, så en ugyldig nøkkel stopper oppstarten i stedet for å gi feil på hver forespørsel
+    // Read once at startup, so an invalid key stops startup instead of causing an error on every request
     private val privateKey: PrivateKey = parsePrivateKey(webProperties.privateKey.orEmpty())
 
     companion object {
@@ -48,9 +48,9 @@ class EncodedEmailKeyAuthService(
             val cipher = Cipher.getInstance("RSA/ECB/OAEPPadding")
                 .apply { init(Cipher.DECRYPT_MODE, privateKey) }
             cipher.doFinal(Base64.getDecoder().decode(token.trim()))
-        } catch (e: IllegalArgumentException) { // Ikke gyldig Base64
+        } catch (e: IllegalArgumentException) { // Not valid Base64
             throw BadCredentialsException("API key is not valid Base64", e)
-        } catch (e: GeneralSecurityException) { // Kan ikke dekrypteres med vår nøkkel
+        } catch (e: GeneralSecurityException) { // Cannot be decrypted with our key
             throw BadCredentialsException("API key could not be decrypted", e)
         }
 

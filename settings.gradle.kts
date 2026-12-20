@@ -1,5 +1,5 @@
 plugins {
-    // Laster ned riktig JDK automatisk hvis den mangler lokalt (se Versions.java)
+    // Automatically downloads the right JDK if it is missing locally (see Versions.java)
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 

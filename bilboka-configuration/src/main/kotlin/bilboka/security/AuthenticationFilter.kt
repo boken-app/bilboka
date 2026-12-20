@@ -37,8 +37,8 @@ class AuthenticationFilter : OncePerRequestFilter() {
 
     private fun authenticate(request: HttpServletRequest) {
         if (!encodedEmailKeyAuthService.hasApiKey(request)) {
-            // Vanlig for åpne stier (f.eks. webhook fra Facebook). Forespørselen går videre uautentisert,
-            // og Spring Security gir 401 dersom stien krever innlogging.
+            // Normal for open paths (e.g. the webhook from Facebook). The request continues unauthenticated,
+            // and Spring Security returns 401 if the path requires login.
             return
         }
         try {

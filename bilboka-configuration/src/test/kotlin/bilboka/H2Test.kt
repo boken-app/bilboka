@@ -20,7 +20,7 @@ abstract class H2Test {
     @BeforeAll
     fun setupDatabase() {
         val db = Database.connect("jdbc:h2:mem:test;DB_CLOSE_DELAY=-1", driver = "org.h2.Driver")
-        // Spring-konteksten kobler også Exposed til sin egen DataSource (DatabaseConfig). Testene skal bruke denne.
+        // The Spring context also connects Exposed to its own DataSource (DatabaseConfig). The tests should use this one.
         TransactionManager.defaultDatabase = db
         transaction(db) {
             SchemaUtils.create(BookEntries, Vehicles, Users, UserRegistrations, RegistrationKeys, MaintenanceItems)

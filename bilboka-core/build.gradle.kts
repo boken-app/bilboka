@@ -27,7 +27,7 @@ dependencies {
     implementation("org.thymeleaf:thymeleaf:3.1.7.RELEASE")
     implementation("org.xhtmlrenderer:flying-saucer-pdf:10.8.0")
 
-    api(project(":bilboka-autosys-integration")) // Autosys-DTO-er er en del av core sitt API
+    api(project(":bilboka-autosys-integration"))
 
     testImplementation(bilboka.dependencies.Libs.mockk)
 }

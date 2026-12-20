@@ -9,7 +9,7 @@ import org.springframework.scheduling.annotation.EnableScheduling
 @SpringBootApplication(
     exclude = [
         SecurityAutoConfiguration::class,
-        UserDetailsServiceAutoConfiguration::class, // Autentisering skjer i AuthenticationFilter, ingen innebygde brukere
+        UserDetailsServiceAutoConfiguration::class,
     ]
 )
 @EnableScheduling
