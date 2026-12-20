@@ -15,12 +15,18 @@
         <th>Startdato</th>
         <th>Sluttdato</th>
         <th>Distanse (km)</th>
+        <th>Liter (ca.)</th>
+        <th>l/mil</th>
+        <th>Drivstoffkostnad (ca. kr)</th>
     </tr>
     <tr th:each="trip : ${trips}">
         <td th:text="${trip.name}">Påsketur</td>
         <td th:text="${trip.startDate}">01.01.2011</td>
         <td th:text="${trip.endDate}">03.01.2011</td>
         <td th:text="${trip.distance}">234</td>
+        <td th:text="${trip.liters}">18,7</td>
+        <td th:text="${trip.litersPer10Km}">0,8</td>
+        <td th:text="${trip.fuelCostNOK}">374</td>
     </tr>
 </table>
 </body>

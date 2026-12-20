@@ -3,6 +3,7 @@ package bilboka.core
 import bilboka.core.book.Book
 import bilboka.core.book.domain.EventType
 import bilboka.core.report.ReportGenerator
+import bilboka.core.trips.TripSummary
 import bilboka.core.trips.domain.Trip
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
@@ -13,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.data.Offset.offset
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -112,6 +114,25 @@ class TripsIT : H2Test() {
         assertThat(tripService.getTripReport(vehicle, 2021)).isNull()
     }
 
+    @Test
+    fun summaryContainsConsumptionAndCost() {
+        addFullTank(odo = 1000, day = 1)
+        addFullTank(odo = 1100, day = 3)
+        addTrip(vehicle, "Tur", 1100, LocalDateTime.of(2023, 7, 4, 12, 0))
+        val trip = transaction { Trip.all().single() }
+
+        val summary = tripService.getSummary(trip)
+
+        assertThat(summary.distanceInKilometers).isEqualTo(100)
+        assertThat(summary.liters).isEqualTo(8.0, offset(0.001))
+        assertThat(summary.litersPer10Km).isEqualTo(0.8, offset(0.001))
+        assertThat(summary.fuelCostNOK).isEqualTo(160.0, offset(0.001))
+    }
+
+    private fun addFullTank(odo: Int, day: Int) {
+        vehicle.addFuel(odo, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.of(2023, 7, day, 12, 0))
+    }
+
     private fun addTrip(vehicle: Vehicle, name: String, odo: Int, start: LocalDateTime) {
         tripService.startTrip(vehicle, name, odo, dateTime = start)
         tripService.endCurrentTrip(vehicle, odo + 100, dateTime = start.plusDays(4))
@@ -121,7 +142,7 @@ class TripsIT : H2Test() {
         verify(exactly = 1) {
             generateTripReport(
                 match { it.startsWith(expectedHeader) },
-                match<List<Trip>> { trips -> transaction { trips.map { it.tripName } } == tripNames.toList() }
+                match<List<TripSummary>> { trips -> trips.map { it.name } == tripNames.toList() }
             )
         }
     }
