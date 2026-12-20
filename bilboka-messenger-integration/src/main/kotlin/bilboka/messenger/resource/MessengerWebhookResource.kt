@@ -3,10 +3,13 @@ package bilboka.messenger.resource
 import bilboka.messenger.MessengerProperties
 import bilboka.messenger.dto.MessengerWebhookRequest
 import bilboka.messenger.service.IncomingMessageQueue
+import bilboka.messenger.service.WebhookSignatureVerifier
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.*
+import tools.jackson.core.JacksonException
+import tools.jackson.databind.json.JsonMapper
 
 object MessengerWebhookConfig {
     const val WEBHOOK_URL = "webhook"
@@ -19,7 +22,9 @@ object MessengerWebhookConfig {
 @RequestMapping(MessengerWebhookConfig.WEBHOOK_URL)
 class MessengerWebhookResource(
     private val messengerProperties: MessengerProperties,
-    private val incomingMessageQueue: IncomingMessageQueue
+    private val incomingMessageQueue: IncomingMessageQueue,
+    private val signatureVerifier: WebhookSignatureVerifier,
+    private val jsonMapper: JsonMapper
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
 
@@ -37,10 +42,26 @@ class MessengerWebhookResource(
         return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
     }
 
+    /** Tar imot innholdet som bytes, siden signaturen gjelder nøyaktig det Facebook sendte. */
     @PostMapping
     fun post(
-        @RequestBody request: MessengerWebhookRequest,
+        @RequestHeader("x-hub-signature-256") signature: String,
+        @RequestBody body: ByteArray,
     ): ResponseEntity<String> {
+        if (!signatureVerifier.isValid(body, signature)) {
+            logger.warn("Signatur ugyldig!")
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build()
+        }
+        val request = try {
+            jsonMapper.readValue(body, MessengerWebhookRequest::class.java)
+        } catch (e: JacksonException) {
+            logger.warn("Kunne ikke lese melding fra Facebook", e)
+            return ResponseEntity.badRequest().build()
+        }
+        return handle(request)
+    }
+
+    private fun handle(request: MessengerWebhookRequest): ResponseEntity<String> {
         return if (MessengerWebhookConfig.PAGE_SUBSCRIPTION == request.requestObject) {
             logger.info("Handling incoming page request!")
             val allAccepted = request.entry.all {
