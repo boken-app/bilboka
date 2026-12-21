@@ -37,6 +37,11 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     val bookEntries by BookEntry referrersOn BookEntries.vehicle
     val creationTimestamp by Vehicles.creationTimestamp
 
+    /** Navnet, med registreringsnummer i parentes hvis det er kjent. */
+    fun displayName(): String {
+        return name + (tegnkombinasjonVisning?.let { " ($it)" } ?: "")
+    }
+
     fun tegnkombinasjonNormalisert(): String? {
         return tegnkombinasjonVisning?.normaliserTegnkombinasjon()
     }

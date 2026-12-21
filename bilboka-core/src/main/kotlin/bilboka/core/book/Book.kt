@@ -7,7 +7,6 @@ import bilboka.core.user.domain.User
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.Vehicle
 import org.jetbrains.exposed.v1.core.eq
-import org.jetbrains.exposed.v1.jdbc.SizedIterable
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.springframework.stereotype.Component
 import java.time.LocalDate
@@ -243,7 +242,7 @@ class Book(
     fun getMaintenanceReport(vehicle: Vehicle): ByteArray? {
         return transaction {
             reportIfNotEmpty(
-                header = "Vedlikeholdsrapport for ${vehicle.name}${vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""}",
+                header = "Vedlikeholdsrapport for ${vehicle.displayName()}",
                 entries = vehicle.bookEntries.filter { it.type != EntryType.FUEL }
             )
         }
@@ -257,7 +256,7 @@ class Book(
 
     private fun reportOfYear(vehicle: Vehicle, year: Year): ByteArray? {
         return reportIfNotEmpty(
-            header = "Rapport for $year, ${vehicle.name}${vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""}",
+            header = "Rapport for $year, ${vehicle.displayName()}",
             entries = vehicle.bookEntries.between(year.atDay(1), year.plusYears(1).atDay(1))
         )
     }
@@ -267,10 +266,10 @@ class Book(
         val last10k = vehicle.lastOdometer()?.minus(10000)?.let { vehicle.bookEntries.since(it) } ?: listOf()
         return if (lastYear.size > last10k.size)
             reportIfNotEmpty(
-                header = "Rapport for siste år, ${vehicle.name}${vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""}",
+                header = "Rapport for siste år, ${vehicle.displayName()}",
                 entries = lastYear
             ) else reportIfNotEmpty(
-            header = "Rapport for siste 10 000 km, ${vehicle.name}${vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""}",
+            header = "Rapport for siste 10 000 km, ${vehicle.displayName()}",
             entries = last10k
         )
     }
@@ -289,39 +288,6 @@ private fun BookEntry.isTripEvent() = event == EventType.TRIP_START || event == 
 
 fun String.toMaintenanceItem(): String {
     return this.normalizeAsMaintenanceItem()
-}
-
-private fun SizedIterable<BookEntry>.since(date: LocalDate): List<BookEntry> {
-    return firstIndexAfter(date.atStartOfDay())
-        ?.let { filterIndexed { index, _ -> index >= it } } ?: emptyList()
-}
-
-private fun SizedIterable<BookEntry>.since(odo: Int): List<BookEntry> {
-    return firstIndexAfter(odo)
-        ?.let { filterIndexed { index, _ -> index >= it } } ?: emptyList()
-}
-
-private fun SizedIterable<BookEntry>.between(from: LocalDate, to: LocalDate): List<BookEntry> {
-    val firstEntryIncluded = firstIndexAfter(from.atStartOfDay())
-    val firstEntryNotIncluded = firstIndexAfter(to.atStartOfDay())
-
-    return if (firstEntryIncluded == null) {
-        emptyList()
-    } else if (firstEntryNotIncluded == null) {
-        filterIndexed { index, _ -> index >= firstEntryIncluded }
-    } else {
-        filterIndexed { index, _ -> index >= firstEntryIncluded && index < firstEntryNotIncluded }
-    }
-}
-
-private fun SizedIterable<BookEntry>.firstIndexAfter(date: LocalDateTime): Int? {
-    return sorted().indexOfFirst { it.dateTime?.run { this > date } == true }
-        .takeIf { it >= 0 }
-}
-
-private fun SizedIterable<BookEntry>.firstIndexAfter(odo: Int): Int? {
-    return sorted().indexOfFirst { it.odometer?.run { this > odo } == true }
-        .takeIf { it >= 0 }
 }
 
 class OdometerShouldNotBeDecreasingException(message: String, val lastOdometer: Int) : BookEntryException(message)

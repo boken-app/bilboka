@@ -74,8 +74,7 @@ class TripService(
                 ?.let { trips ->
                     val estimator = ConsumptionEstimator(vehicle.bookEntries.toList())
                     reportGenerator.generateTripReport(
-                        header = "Turrapport for ${year?.let { "$year, " } ?: ""}${vehicle.name}" +
-                                (vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""),
+                        header = "Turrapport for ${year?.let { "$year, " } ?: ""}${vehicle.displayName()}",
                         trips = trips.map { it.summarize(estimator) }
                     )
                 }
