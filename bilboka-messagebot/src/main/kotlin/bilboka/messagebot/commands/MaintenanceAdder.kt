@@ -1,12 +1,10 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
-import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.normalizeAsMaintenanceItem
 import bilboka.core.book.toMaintenanceItem
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
-import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
 import kotlin.text.RegexOption.IGNORE_CASE
@@ -23,7 +21,7 @@ internal class MaintenanceAdder(
     private val book: Book,
     private val vehicleService: VehicleService,
     userService: UserService
-) : CarBookCommand(userService), Undoable<BookEntry> {
+) : CarBookCommand(userService), Undoable<Int> {
     private val matcher = keywordRegex
 
     override fun isMatch(message: String): Boolean {
@@ -51,7 +49,7 @@ internal class MaintenanceAdder(
                     when (this) {
                         State.MaintenanceDataType.ODOMETER -> message.toOdometer()
                         State.MaintenanceDataType.VEHICLE -> vehicleRegex.find(message)
-                            ?.run { vehicleService.getVehicle(value) }
+                            ?.run { vehicleService.getVehicle(value).id.value }
                         State.MaintenanceDataType.MAINTENANCEITEM -> findMaintenanceItem(message)
                             .also { item ->
                                 if (item == null)
@@ -116,7 +114,7 @@ internal class MaintenanceAdder(
             .apply { extract(ODOMETER_REGEX) { it.toOdometer() }.also { odometer.content = it } }
             .apply {
                 extract(vehicleRegex) {
-                    vehicleService.findVehicle(it)
+                    vehicleService.findVehicle(it)?.id?.value
                 }.also { vehicle.content = it }
             }
             .apply {
@@ -133,14 +131,14 @@ internal class MaintenanceAdder(
     }
 
     private fun State.completeMaintenance(conversation: Conversation) {
-        (vehicle.content as Vehicle).enterMaintenance(
+        vehicleService.getVehicleById(vehicle.content as Int).enterMaintenance(
             maintenanceItem = maintenanceItem.content as String,
             odometer = odometer.content as Int?,
             comment = comment.content as String?,
             enteredBy = conversation.withWhom(),
             source = conversation.getSource()
         ).also {
-            conversation.setUndoable(this@MaintenanceAdder, it)
+            conversation.setUndoable(this@MaintenanceAdder, it.id.value)
             conversation.sendReply("${it.vehicle.name}: Registrert ${it.maintenanceItem?.item} ved ${it.odometer ?: "<ukjent>"}" +
                     (it.comment?.run { " (Kommentar: '$this')" } ?: "")
             )
@@ -148,13 +146,13 @@ internal class MaintenanceAdder(
     }
 
     private fun State.completeAsComment(conversation: Conversation, comment: String) {
-        (vehicle.content as Vehicle).enterComment(
+        vehicleService.getVehicleById(vehicle.content as Int).enterComment(
             odometer = odometer.content as Int?,
             comment = comment,
             enteredBy = conversation.withWhom(),
             source = conversation.getSource()
         ).also {
-            conversation.setUndoable(this@MaintenanceAdder, it)
+            conversation.setUndoable(this@MaintenanceAdder, it.id.value)
             conversation.sendReply(
                 "Lagt til kommentar på ${it.vehicle.name}: " +
                         (it.comment.run { "'$this'" })
@@ -170,8 +168,8 @@ internal class MaintenanceAdder(
         }
     }
 
-    override fun undo(item: BookEntry) {
-        item.delete()
+    override fun undo(item: Int) {
+        book.deleteEntry(item)
     }
 
     class State : DataCollectingChatState<State.MaintenanceDataType>() {

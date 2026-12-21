@@ -2,7 +2,6 @@ package bilboka.messagebot
 
 import bilboka.core.vehicle.domain.Vehicle
 import io.mockk.every
-import io.mockk.mockk
 import io.mockk.verify
 import org.junit.jupiter.api.Test
 
@@ -56,6 +55,6 @@ class MaintenanceAdderTest : AbstractMessageBotTest() {
         every { book.maintenanceItems() } returns setOf(item)
         every {
             mockVehicle.enterMaintenance(any(), any(), any(), any(), any(), any(), any(), any(), any())
-        } returns mockk(relaxed = true)
+        } returns bookEntry()
     }
 }

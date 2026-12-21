@@ -53,7 +53,7 @@ class TripsIT : H2Test() {
         assertThat(trip.dateTimeEnd).isNull()
         assertThat(trip.tripName).isEqualTo("En test-tur")
 
-        trip.end(200)
+        transaction { trip.end(200) }
         assertThat(trip.odometerEnd).isEqualTo(200)
         assertThat(trip.dateTimeEnd).isNotNull()
         assertThat(trip.dateTimeEnd).isAfterOrEqualTo(trip.dateTimeStart)
@@ -66,7 +66,7 @@ class TripsIT : H2Test() {
 
         assertThat(activeTrip?.id).isEqualTo(createdTrip.id)
 
-        activeTrip?.end(200)
+        transaction { activeTrip?.end(200) }
 
         assertThat(tripService.getActiveTrip(vehicle)).isNull()
     }

@@ -9,11 +9,13 @@ import java.time.Duration
 import java.time.Instant
 
 internal class Conversation(
-    var user: User? = null,
     val senderID: String,
     val botMessenger: BotMessenger
 ) {
     private val logger = LoggerFactory.getLogger(javaClass)
+
+    /** Hentes på nytt for hver melding, så den hører til den åpne transaksjonen. */
+    var user: User? = null
 
     private val duplicateBuster = DuplicateBuster(senderID)
     private var lastUndoable: UndoableEvent<Any>? = null
@@ -99,13 +101,6 @@ internal class Conversation(
 
     fun unclaim() {
         this.claim = null
-    }
-
-    fun registerUser(user: User) {
-        if (this.user != null) {
-            throw IllegalStateException("Kan ikke endre bruker på eksisterende samtale")
-        }
-        this.user = user
     }
 
     fun undoLast() {

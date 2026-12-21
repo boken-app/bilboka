@@ -1,9 +1,11 @@
 package bilboka.messagebot;
 
+import bilboka.core.user.domain.RegistrationKey
 import bilboka.integration.autosys.dto.AutosysKjoretoyResponseDto
 import bilboka.integration.autosys.dto.Kjoretoydata
 import io.mockk.every
 import org.assertj.core.api.Assertions
+import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
@@ -104,6 +106,29 @@ class MessageBotIT : AbstractMessageBotIT() {
             processMessagaAndAssertReply(
                 message = "hei",
                 reply = "Hei"
+            )
+        }
+
+        @Test
+        fun userRegisteredDuringConversation_isRecognized() {
+            val sender = "4444"
+            processMessagaAndAssertReply(
+                message = "brukerinfo",
+                reply = { it.contains("ikke en registrert bruker") },
+                sender = sender
+            )
+            transaction {
+                RegistrationKey.new {
+                    user = userService.addUser("registrert_utenfra")
+                    key = "nokkel_utenfra"
+                }
+            }
+            userService.register(testMessenger.sourceID, sender, "nokkel_utenfra")
+
+            processMessagaAndAssertReply(
+                message = "Brukerinfo",
+                reply = { it.contains("registrert_utenfra") },
+                sender = sender
             )
         }
 

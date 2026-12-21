@@ -1,6 +1,5 @@
 package bilboka.messagebot
 
-import bilboka.core.book.domain.BookEntry
 import bilboka.core.vehicle.domain.FuelType
 import io.mockk.Called
 import io.mockk.every
@@ -15,10 +14,11 @@ class ServiceAdderTest : AbstractMessageBotTest() {
     @Test
     fun updateInfo_asksForOdoAndUpdates() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
 
         val oppdatertDato = LocalDateTime.now().minusDays(4)
         val kilometerstand = 123345
-        every { book.addService(any(), any(), any(), any(), any()) } returns mockk<BookEntry>().apply {
+        every { book.addService(any(), any(), any(), any(), any()) } returns bookEntry {
             every { dateTime } returns oppdatertDato
             every { odometer } returns kilometerstand
         }
@@ -39,8 +39,9 @@ class ServiceAdderTest : AbstractMessageBotTest() {
     @Test
     fun updateInfo_worksWithUnknownOdo() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
 
-        every { book.addService(any(), any(), any(), any(), any()) } returns mockk(relaxed = true)
+        every { book.addService(any(), any(), any(), any(), any()) } returns bookEntry()
 
         messagebot.processMessage("service testbil", registeredSenderID)
         verifySentMessageContains("Kilometerstand?")
@@ -56,6 +57,7 @@ class ServiceAdderTest : AbstractMessageBotTest() {
     @Test
     fun updateInfo_odoNotANumber() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
 
         every { book.addService(any(), any(), any(), any(), any()) } returns mockk()
 

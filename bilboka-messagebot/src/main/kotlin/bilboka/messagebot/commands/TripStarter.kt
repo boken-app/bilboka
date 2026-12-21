@@ -3,7 +3,6 @@ package bilboka.messagebot.commands
 import bilboka.core.TripService
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
-import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
 
@@ -26,7 +25,7 @@ internal class TripStarter(
                 when (this) {
                     State.TripStartDataTypes.VEHICLE ->
                         VEHICLE_REGEX.find(message)
-                            ?.let { vehicleService.getVehicle(it.value) }
+                            ?.let { vehicleService.getVehicle(it.value).id.value }
 
                     State.TripStartDataTypes.ODOMETER -> message.toOdometer()
                 }
@@ -35,7 +34,7 @@ internal class TripStarter(
 
         if (state.askedForTripName) {
             val tripName = nameRegex.find(message)?.value ?: "(ingen navn)"
-            val vehicle = state.vehicle.content as Vehicle
+            val vehicle = vehicleService.getVehicleById(state.vehicle.content as Int)
             val odometer = state.odometer.content as Int
             tripService.startTrip(vehicle, tripName, odometer, conversation.user)
             conversation.sendReply("🛣️ Tur '$tripName' startet for ${vehicle.name} ved $odometer")
@@ -56,7 +55,7 @@ internal class TripStarter(
                 extract(startTripMatcher) {}
                 extract(ODOMETER_REGEX) { it.toOdometer() }
                     .also { odometer.content = it }
-                extract(VEHICLE_REGEX) { vehicleService.findVehicle(it) }
+                extract(VEHICLE_REGEX) { vehicleService.findVehicle(it)?.id?.value }
                     .also { vehicle.content = it }
             }
         }

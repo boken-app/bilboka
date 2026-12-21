@@ -2,6 +2,7 @@ package bilboka.messagebot
 
 import bilboka.core.TripService
 import bilboka.core.book.Book
+import bilboka.core.book.domain.BookEntries
 import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EntryType
 import bilboka.core.user.UserAlreadyRegisteredException
@@ -12,6 +13,7 @@ import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.OdometerUnit
 import bilboka.core.vehicle.domain.Vehicle
+import bilboka.core.vehicle.domain.Vehicles
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -19,10 +21,13 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.justRun
 import io.mockk.mockk
 import io.mockk.verify
+import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.jdbc.Database
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.extension.ExtendWith
 import java.time.LocalDateTime
+
+private const val VEHICLE_ID = 17
 
 @ExtendWith(MockKExtension::class)
 abstract class AbstractMessageBotTest {
@@ -78,6 +83,7 @@ abstract class AbstractMessageBotTest {
         every { vehicleService.findVehicle(any()) } returns null
         every { vehicleService.getVehicle(name) } returns vehicle
         every { vehicleService.findVehicle(name) } returns vehicle
+        every { vehicleService.getVehicleById(VEHICLE_ID) } returns vehicle
         return vehicle
     }
 
@@ -105,10 +111,18 @@ abstract class AbstractMessageBotTest {
         odometerUnit: OdometerUnit = OdometerUnit.KILOMETERS
     ): Vehicle {
         val vehicle = mockk<Vehicle>(relaxed = true)
+        every { vehicle.id } returns EntityID(VEHICLE_ID, Vehicles)
         every { vehicle.name } returns name
         every { vehicle.fuelType } returns fuelType
         every { vehicle.odometerUnit } returns odometerUnit
         return vehicle
+    }
+
+    protected fun bookEntry(stubs: BookEntry.() -> Unit = {}): BookEntry {
+        return mockk(relaxed = true) {
+            every { id } returns EntityID(1, BookEntries)
+            stubs()
+        }
     }
 
     protected fun fuelEntry(
@@ -120,6 +134,7 @@ abstract class AbstractMessageBotTest {
         isFull: Boolean = false
     ): BookEntry {
         val entry = mockk<BookEntry>()
+        every { entry.id } returns EntityID(1, BookEntries)
         every { entry.vehicle } returns vehicle
         every { entry.dateTime } returns dateTime
         every { entry.type } returns EntryType.FUEL

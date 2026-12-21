@@ -92,10 +92,11 @@ class MessageBot {
         try {
             transaction(transactionIsolation = Connection.TRANSACTION_SERIALIZABLE) {
                 maxAttempts = 1 // Kommandoene endrer samtalen underveis, så de kan ikke kjøres på nytt
+                conversation.user = userService.findUserByRegistration(conversation.getSource(), conversation.senderID)
                 runCommands(message, conversation)
             }
         } catch (e: Exception) {
-            // Samtalen kan ha svar, angre-handling eller bruker som ikke ble lagret. Neste melding starter en ny.
+            // Samtalen kan ha svar eller angre-handling for noe som ikke ble lagret. Neste melding starter en ny.
             ConversationBank.remove(conversation)
             throw e
         }
@@ -145,10 +146,9 @@ class MessageBot {
         return ConversationBank.find(senderID, botMessenger.sourceID)
             ?: ConversationBank.initiate(
                 Conversation(
-                    user = userService.findUserByRegistration(botMessenger.sourceID, senderID),
                     senderID = senderID,
                     botMessenger = botMessenger
-                ).also { logger.debug("Startet ny samtale med ${it.senderID} (${if (it.user != null) "kjent" else "ukjent"} bruker)") }
+                ).also { logger.debug("Startet ny samtale med ${it.senderID}") }
             )
     }
 

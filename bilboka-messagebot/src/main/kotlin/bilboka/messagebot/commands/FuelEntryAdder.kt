@@ -16,7 +16,7 @@ internal class FuelEntryAdder(
     private val book: Book,
     private val vehicleService: VehicleService,
     userService: UserService
-) : CarBookCommand(userService), Undoable<BookEntry> {
+) : CarBookCommand(userService), Undoable<Int> {
     override fun isMatch(message: String): Boolean {
         return Regex(
             "(drivstoff|tank|fylt|fuel|bensin|diesel|tnk|⛽)",
@@ -154,7 +154,7 @@ internal class FuelEntryAdder(
     }
 
     private fun finish(conversation: Conversation, state: State, addedFuel: BookEntry) {
-        conversation.setUndoable(this, addedFuel)
+        conversation.setUndoable(this, addedFuel.id.value)
 
         conversation.sendReply(
             "Registrert tanking av ${addedFuel.vehicle.name} ved ${addedFuel.odometer ?: "<ukjent>"} ${addedFuel.vehicle.odometerUnit}: " +
@@ -171,8 +171,8 @@ internal class FuelEntryAdder(
         }
     }
 
-    override fun undo(item: BookEntry) {
-        item.delete()
+    override fun undo(item: Int) {
+        book.deleteEntry(item)
     }
 
     class State : DataCollectingChatState<State.FuelDataType>() {

@@ -23,7 +23,7 @@ internal class TankEstimate(
                 when (this) {
                     State.EstimationDataTypes.VEHICLE ->
                         VEHICLE_REGEX.find(message)
-                            ?.let { vehicleService.getVehicle(it.value) }
+                            ?.let { vehicleService.getVehicle(it.value).id.value }
 
                     State.EstimationDataTypes.ODOMETER -> message.toOdometer()
                 }
@@ -31,7 +31,7 @@ internal class TankEstimate(
         } ?: firstAttempt(message)
 
         state.complete()?.apply {
-            conversation.replyWithInfo(vehicle.content as Vehicle, odometer.content as Int)
+            conversation.replyWithInfo(vehicleService.getVehicleById(vehicle.content as Int), odometer.content as Int)
         } ?: askForNext(conversation, state)
     }
 
@@ -41,7 +41,7 @@ internal class TankEstimate(
                 extract(estimatMatcher) {}
                 extract(ODOMETER_REGEX) { it.toOdometer() }
                     .also { odometer.content = it }
-                extract(VEHICLE_REGEX) { vehicleService.findVehicle(it) }
+                extract(VEHICLE_REGEX) { vehicleService.findVehicle(it)?.id?.value }
                     .also { vehicle.content = it }
             }
         }

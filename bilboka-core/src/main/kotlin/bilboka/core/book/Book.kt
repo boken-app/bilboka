@@ -136,7 +136,9 @@ class Book(
     }
 
     fun getLastFuelEntry(vehicle: String): BookEntry? {
-        return vehicleService.getVehicle(vehicle).lastEntry(EntryType.FUEL)
+        return transaction {
+            vehicleService.getVehicle(vehicle).lastEntry(EntryType.FUEL)
+        }
     }
 
     fun getLastFuelPrices(n: Int = 5, fuelType: FuelType? = null): List<Pair<LocalDate, Double>> {
@@ -189,7 +191,7 @@ class Book(
     }
 
     fun refreshPKK(vehicle: Vehicle, odometer: Int?, enteredBy: User?, source: String): BookEntry? {
-        val lastPKK = vehicle.lastPKK()?.dateTime?.toLocalDate()
+        val lastPKK = transaction { vehicle.lastPKK()?.dateTime?.toLocalDate() }
 
         vehicleService.getAutosysKjoretoydata(vehicle).periodiskKjoretoyKontroll?.run {
             if (lastPKK == null || lastPKK.plusMonths(1).isBefore(sistGodkjent)) {
@@ -248,6 +250,12 @@ class Book(
         }
     }
 
+    fun deleteEntry(id: Int) {
+        transaction {
+            BookEntry.findById(id)?.delete()
+        }
+    }
+
     fun maintenanceItems(): Set<String> {
         return transaction {
             MaintenanceItem.all().map { it.item }
@@ -261,14 +269,18 @@ class Book(
     }
 
     fun getMaintenanceReport(vehicle: Vehicle): ByteArray? {
-        return reportIfNotEmpty(
-            header = "Vedlikeholdsrapport for ${vehicle.name}${vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""}",
-            entries = vehicle.bookEntries.filter { it.type != EntryType.FUEL }
-        )
+        return transaction {
+            reportIfNotEmpty(
+                header = "Vedlikeholdsrapport for ${vehicle.name}${vehicle.tegnkombinasjonVisning?.let { " ($it)" } ?: ""}",
+                entries = vehicle.bookEntries.filter { it.type != EntryType.FUEL }
+            )
+        }
     }
 
     fun getReport(vehicle: Vehicle, year: Int? = null): ByteArray? {
-        return if (year != null) reportOfYear(vehicle, Year.of(year)) else reportOfLastEntries(vehicle)
+        return transaction {
+            if (year != null) reportOfYear(vehicle, Year.of(year)) else reportOfLastEntries(vehicle)
+        }
     }
 
     private fun reportOfYear(vehicle: Vehicle, year: Year): ByteArray? {
