@@ -6,6 +6,7 @@ import bilboka.core.book.domain.BookEntries
 import bilboka.core.report.ReportGenerator
 import bilboka.core.user.UserService
 import bilboka.core.user.domain.RegistrationKey
+import bilboka.core.vehicle.PKKService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.integration.autosys.AutosysConfig
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Component
 import java.util.function.Predicate
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@SpringBootTest(classes = [MessageBot::class, TestMessenger::class, Book::class, VehicleService::class, AkfDatautleveringConsumer::class, UserService::class, ReportGenerator::class, AutosysConfig::class, TripService::class])
+@SpringBootTest(classes = [MessageBot::class, TestMessenger::class, Book::class, VehicleService::class, AkfDatautleveringConsumer::class, UserService::class, ReportGenerator::class, AutosysConfig::class, TripService::class, PKKService::class])
 abstract class AbstractMessageBotIT : H2Test() {
 
     @Autowired

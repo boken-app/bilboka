@@ -5,6 +5,7 @@ import bilboka.core.TripService
 import bilboka.core.book.Book
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleNotFoundException
+import bilboka.core.vehicle.PKKService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.commands.*
 import bilboka.messagebot.commands.common.ChatCommand
@@ -37,6 +38,9 @@ class MessageBot {
     @Autowired
     private lateinit var book: Book
 
+    @Autowired
+    private lateinit var pkkService: PKKService
+
     private val commandRegistry by lazy {
         setOf(
             MaintenanceItems(book, userService),
@@ -59,7 +63,7 @@ class MessageBot {
             TripInfo(vehicleService, tripService, userService),
             TripEnder(vehicleService, tripService, userService),
             PKKChecker(vehicleService, userService),
-            PKKUpdater(vehicleService, book, userService),
+            PKKUpdater(vehicleService, pkkService, book, userService),
             ServiceAdder(vehicleService, book, userService),
         )
     }

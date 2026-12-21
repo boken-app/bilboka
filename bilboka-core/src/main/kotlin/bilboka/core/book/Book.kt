@@ -4,7 +4,6 @@ import bilboka.core.book.domain.*
 import bilboka.core.report.ReportGenerator
 import bilboka.core.trips.domain.Trip
 import bilboka.core.user.domain.User
-import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.Vehicle
 import org.jetbrains.exposed.v1.core.eq
@@ -17,7 +16,6 @@ import java.time.Year
 
 @Component
 class Book(
-    private val vehicleService: VehicleService,
     private val reportGenerator: ReportGenerator
 ) {
     companion object {
@@ -188,17 +186,6 @@ class Book(
                 comment = "Avsluttet tur '${trip.tripName}'"
             }
         }
-    }
-
-    fun refreshPKK(vehicle: Vehicle, odometer: Int?, enteredBy: User?, source: String): BookEntry? {
-        val lastPKK = transaction { vehicle.lastPKK()?.dateTime?.toLocalDate() }
-
-        vehicleService.getAutosysKjoretoydata(vehicle).periodiskKjoretoyKontroll?.run {
-            if (lastPKK == null || lastPKK.plusMonths(1).isBefore(sistGodkjent)) {
-                return addPKK(vehicle, sistGodkjent?.atStartOfDay(), odometer, enteredBy, "$source|autosys")
-            }
-        }
-        return null
     }
 
     fun addPKK(
