@@ -59,6 +59,27 @@ internal class Conversation(
         }
     }
 
+    /**
+     * Bilde-URL-en hentes først når svarene sendes, så oppslaget ikke skjer i transaksjonen.
+     * Finnes det ikke noe bilde, eller oppslaget feiler, sendes [fallbackMessage] i stedet.
+     */
+    fun sendImage(fallbackMessage: String, findImageUrl: () -> String?) {
+        pendingReplies.add {
+            val url = try {
+                findImageUrl()
+            } catch (e: Exception) {
+                logger.warn("Klarte ikke å finne bilde å sende", e)
+                null
+            }
+            if (url != null) {
+                logger.debug("[meldingslogg] Sender bilde $url")
+                botMessenger.sendImage(url, senderID)
+            } else {
+                botMessenger.sendMessage(fallbackMessage, senderID)
+            }
+        }
+    }
+
     fun sendPdf(file: ByteArray, fileName: String) {
         pendingReplies.add {
             logger.debug("[meldingslogg] Sender pdf $fileName")

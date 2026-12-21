@@ -1,6 +1,8 @@
 package bilboka.messenger.consumer
 
 import bilboka.messenger.MessengerProperties
+import bilboka.messenger.dto.Attachment
+import bilboka.messenger.dto.AttachmentType
 import bilboka.messenger.dto.FacebookMessage
 import bilboka.messenger.dto.FacebookSendRequest
 import io.mockk.InternalPlatformDsl.toStr
@@ -82,6 +84,23 @@ internal class MessengerSendAPIConsumerIT {
             .contains("\"text\":\"$testMessage\"")
             .contains("\"recipient\":{\"id\":\"123\"")
             .doesNotContain("mid").doesNotContain("seq")
+    }
+
+    @Test
+    fun sendMessage_imageFromUrl() {
+        mockBackEnd.enqueue(MockResponse().addHeader("Content-Type", "application/json"))
+
+        sendConsumer.sendMessage(
+            FacebookSendRequest(
+                recipient = mapOf("id" to "123"),
+                message = FacebookMessage(
+                    attachment = Attachment(AttachmentType.IMAGE, mapOf("url" to "https://giphy.test/gif.gif"))
+                )
+            )
+        )
+
+        assertThat(mockBackEnd.takeRequest().body.readUtf8())
+            .contains("\"message\":{\"attachment\":{\"type\":\"image\",\"payload\":{\"url\":\"https://giphy.test/gif.gif\"}}}")
     }
 
     @Test

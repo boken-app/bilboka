@@ -2,6 +2,8 @@ package bilboka.messenger
 
 import bilboka.messagebot.BotMessenger
 import bilboka.messenger.consumer.MessengerSendAPIConsumer
+import bilboka.messenger.dto.Attachment
+import bilboka.messenger.dto.AttachmentType
 import bilboka.messenger.dto.FacebookMessage
 import bilboka.messenger.dto.FacebookSendRequest
 import bilboka.messenger.dto.QuickReply
@@ -33,6 +35,18 @@ class FacebookMessenger(
                             title = it.second
                         )
                     }
+                )
+            )
+        )
+    }
+
+    /** Facebook henter bildet fra URL-en selv. Gif-er sendes også som bilder. */
+    override fun sendImage(url: String, recipientID: String) {
+        messengerConsumer.sendMessage(
+            FacebookSendRequest(
+                recipient = mapOf("id" to recipientID),
+                message = FacebookMessage(
+                    attachment = Attachment(type = AttachmentType.IMAGE, payload = mapOf("url" to url))
                 )
             )
         )
