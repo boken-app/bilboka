@@ -46,15 +46,15 @@ class CarBookIT : H2Test() {
 
     @Test
     fun addFuelForXC70_succeeds() {
-        book.addFuelForVehicle(
-            vehicleName = "XC70",
+        book.addFuel(
+            vehicle = vehicle,
             odoReading = 1234,
             amount = 12.4,
             costNOK = 22.43,
             source = "test"
         )
-        book.addFuelForVehicle(
-            vehicleName = "XC70",
+        book.addFuel(
+            vehicle = vehicle,
             odoReading = 1267,
             amount = 17.4,
             costNOK = 27.43,
@@ -71,16 +71,16 @@ class CarBookIT : H2Test() {
 
     @Test
     fun addFuelForXC70_canAddBackInTime() {
-        book.addFuelForVehicle(
-            vehicleName = "XC70",
+        book.addFuel(
+            vehicle = vehicle,
             odoReading = 1234,
             amount = 12.4,
             costNOK = 22.43,
             source = "test"
         )
-        book.addFuelForVehicle(
+        book.addFuel(
             dateTime = LocalDateTime.now().minusMonths(1),
-            vehicleName = "XC70",
+            vehicle = vehicle,
             odoReading = 1167,
             amount = 17.4,
             costNOK = 27.43,
@@ -101,8 +101,8 @@ class CarBookIT : H2Test() {
         vehicle.addTestEntry(odometer = 1234, dateTime = LocalDateTime.now().minusDays(2))
 
         assertDoesNotThrow {
-            book.addFuelForVehicle(
-                vehicleName = "XC70",
+            book.addFuel(
+                vehicle = vehicle,
                 odoReading = 1235,
                 amount = 12.4,
                 costNOK = 22.43,
@@ -117,8 +117,8 @@ class CarBookIT : H2Test() {
         vehicle.addTestEntry(odometer = 1234, dateTime = LocalDateTime.now().minusDays(4))
 
         assertThrows<BookEntryChronologyException> {
-            book.addFuelForVehicle(
-                vehicleName = "XC70",
+            book.addFuel(
+                vehicle = vehicle,
                 odoReading = 1235,
                 amount = 12.4,
                 costNOK = 22.43,
@@ -129,16 +129,16 @@ class CarBookIT : H2Test() {
 
     @Test
     fun addFuelForXC70drivingBackwards_fails() {
-        book.addFuelForVehicle(
-            vehicleName = "XC70",
+        book.addFuel(
+            vehicle = vehicle,
             odoReading = 1234,
             amount = 12.4,
             costNOK = 22.43,
             source = "test"
         )
         assertThrows<BookEntryChronologyException> {
-            book.addFuelForVehicle(
-                vehicleName = "XC70",
+            book.addFuel(
+                vehicle = vehicle,
                 odoReading = 1217,
                 amount = 17.4,
                 costNOK = 27.43,
@@ -157,8 +157,8 @@ class CarBookIT : H2Test() {
     @Test
     fun noteStartOfTrip_worksAlsoOnSameOdoAsLastFuel() {
         transaction {
-            val fuelEntry = book.addFuelForVehicle(
-                vehicleName = "XC70",
+            val fuelEntry = book.addFuel(
+                vehicle = vehicle,
                 odoReading = 1256,
                 amount = 12.4,
                 costNOK = 22.43,
@@ -182,8 +182,8 @@ class CarBookIT : H2Test() {
     @Test
     fun noteStartOfTrip_failsWhenNotChronologic() {
         transaction {
-            val fuelEntry = book.addFuelForVehicle(
-                vehicleName = "XC70",
+            val fuelEntry = book.addFuel(
+                vehicle = vehicle,
                 odoReading = 1257,
                 amount = 12.4,
                 costNOK = 22.43,
@@ -202,15 +202,15 @@ class CarBookIT : H2Test() {
 
     @Test
     fun canGetLastPrices() {
-        val aPrice = book.addFuelForVehicle(
-            vehicleName = "XC70",
+        val aPrice = book.addFuel(
+            vehicle = vehicle,
             odoReading = 1234,
             amount = 12.4,
             costNOK = 22.43,
             source = "test"
         ).pricePerLiter()
-        val anotherPrice = book.addFuelForVehicle(
-            vehicleName = "XC70",
+        val anotherPrice = book.addFuel(
+            vehicle = vehicle,
             odoReading = 1267,
             amount = 17.4,
             costNOK = 27.43,
@@ -278,7 +278,7 @@ class CarBookIT : H2Test() {
     @Test
     fun addFuelIncomplete_getsDefaultValues() {
         val before = LocalDateTime.now()
-        book.addFuelForVehicle(vehicle, odoReading = 12356, amount = 12.2, costNOK = null, source = "test")
+        book.addFuel(vehicle, odoReading = 12356, amount = 12.2, costNOK = null, source = "test")
 
         transaction {
             val fuelEntry = vehicle.lastEntry(EntryType.FUEL)
@@ -303,15 +303,15 @@ class CarBookIT : H2Test() {
 
     @Test
     fun setTankIsFullAt() {
-        book.addFuelForVehicle(
-            vehicleName = "XC70",
+        book.addFuel(
+            vehicle = vehicle,
             odoReading = 1298,
             amount = 12.4,
             costNOK = 22.43,
             source = "test"
         )
         book.setIsFullTank(
-            vehicleName = "XC70",
+            vehicle = vehicle,
             odoReading = 1298,
         )
 
@@ -325,8 +325,8 @@ class CarBookIT : H2Test() {
 
     @Test
     fun deleteEntry_removesEntry() {
-        val entry = book.addFuelForVehicle(
-            vehicleName = "XC70",
+        val entry = book.addFuel(
+            vehicle = vehicle,
             odoReading = 1298,
             amount = 12.4,
             costNOK = 22.43,
@@ -335,7 +335,7 @@ class CarBookIT : H2Test() {
 
         book.deleteEntry(entry.id.value)
 
-        assertThat(book.getLastFuelEntry("XC70")).isNull()
+        transaction { assertThat(vehicle.lastEntry(EntryType.FUEL)).isNull() }
     }
 
     @Nested
@@ -372,7 +372,7 @@ class CarBookIT : H2Test() {
         @Test
         fun historicFuelAfterLaterEntry_fails() {
             assertThrows<BookEntryChronologyException> {
-                book.addFuelForVehicle(vehicle, now.minusDays(15), 12500, 20.0, 400.0, source = "test")
+                book.addFuel(vehicle, now.minusDays(15), 12500, 20.0, 400.0, source = "test")
             }
         }
 
@@ -394,7 +394,7 @@ class CarBookIT : H2Test() {
         @Test
         fun sameTimeAsPrevious_succeeds() {
             assertDoesNotThrow {
-                book.addFuelForVehicle(vehicle, now.minusDays(10), 12050, 20.0, 400.0, source = "test")
+                book.addFuel(vehicle, now.minusDays(10), 12050, 20.0, 400.0, source = "test")
             }
         }
 
@@ -415,15 +415,15 @@ class CarBookIT : H2Test() {
     inner class AppendFuel {
         @Test
         fun appendFuelForXC70_succeeds() {
-            book.appendFuelEntry(
-                vehicleName = "XC70",
+            book.appendFuel(
+                vehicle = vehicle,
                 odoReading = 12100,
                 amount = 12.4,
                 costNOK = 22.43,
                 source = "test"
             )
-            book.appendFuelEntry(
-                vehicleName = "XC70",
+            book.appendFuel(
+                vehicle = vehicle,
                 odoReading = 12200,
                 amount = 17.4,
                 costNOK = 27.43,
@@ -439,15 +439,15 @@ class CarBookIT : H2Test() {
 
         @Test
         fun appendFuelForXC70_succeedsAlsoWhenDataMissing() {
-            book.appendFuelEntry(
-                vehicleName = "XC70",
+            book.appendFuel(
+                vehicle = vehicle,
                 odoReading = null,
                 amount = 12.4,
                 costNOK = 22.43,
                 source = "test"
             )
-            book.appendFuelEntry(
-                vehicleName = "XC70",
+            book.appendFuel(
+                vehicle = vehicle,
                 odoReading = 12200,
                 amount = 17.4,
                 costNOK = 27.43,
@@ -463,8 +463,8 @@ class CarBookIT : H2Test() {
 
         @Test
         fun appendFuelForXC70_canNotAppendBackwards() {
-            book.appendFuelEntry(
-                vehicleName = "XC70",
+            book.appendFuel(
+                vehicle = vehicle,
                 dateTime = LocalDateTime.now(),
                 odoReading = 12100,
                 amount = 12.4,
@@ -472,8 +472,8 @@ class CarBookIT : H2Test() {
                 source = "test"
             )
             assertThrows<OdometerShouldNotBeDecreasingException> {
-                book.appendFuelEntry(
-                    vehicleName = "XC70",
+                book.appendFuel(
+                    vehicle = vehicle,
                     dateTime = LocalDateTime.now().minusDays(1),
                     odoReading = 12000,
                     amount = 17.4,
@@ -491,16 +491,16 @@ class CarBookIT : H2Test() {
 
         @Test
         fun appendFuelForXC70_canNotAppendHugelyIncreasingOdometer() {
-            book.appendFuelEntry(
-                vehicleName = "XC70",
+            book.appendFuel(
+                vehicle = vehicle,
                 odoReading = 12100,
                 amount = 12.4,
                 costNOK = 22.43,
                 source = "test"
             )
             assertThrows<OdometerWayTooLargeException> {
-                book.appendFuelEntry(
-                    vehicleName = "XC70",
+                book.appendFuel(
+                    vehicle = vehicle,
                     odoReading = 120000,
                     amount = 17.4,
                     costNOK = 27.43,

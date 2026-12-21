@@ -24,8 +24,9 @@ class Book(
         private const val REASONABLE_ODOMETER_INCREASE = 5000
     }
 
-    fun appendFuelEntry(
-        vehicleName: String,
+    /** Legger til tanking etter siste tanking, med strengere sjekk av kilometerstand og tidspunkt. */
+    fun appendFuel(
+        vehicle: Vehicle,
         dateTime: LocalDateTime? = LocalDateTime.now(),
         odoReading: Int?,
         amount: Double?,
@@ -35,7 +36,6 @@ class Book(
         isFull: Boolean = false
     ): BookEntry {
         return transaction {
-            val vehicle = vehicleService.getVehicle(vehicleName)
             val lastFuelEntry = vehicle.lastEntry(EntryType.FUEL) { it.odometer != null }
             lastFuelEntry?.run {
                 if (odoReading != null && odoReading < odometer!!) {
@@ -49,7 +49,7 @@ class Book(
                 }
             }
 
-            addFuelForVehicle(
+            addFuel(
                 vehicle = vehicle,
                 enteredBy = enteredBy,
                 dateTime = dateTime,
@@ -62,32 +62,7 @@ class Book(
         }
     }
 
-    fun addFuelForVehicle(
-        vehicleName: String,
-        dateTime: LocalDateTime? = LocalDateTime.now(),
-        odoReading: Int?,
-        amount: Double?,
-        costNOK: Double?,
-        enteredBy: User? = null,
-        source: String,
-        isFull: Boolean = false
-    ): BookEntry {
-        return transaction {
-            val vehicle = vehicleService.getVehicle(vehicleName)
-            addFuelForVehicle(
-                vehicle = vehicle,
-                enteredBy = enteredBy,
-                dateTime = dateTime,
-                odoReading = odoReading,
-                amount = amount,
-                costNOK = costNOK,
-                isFull = isFull,
-                source = source
-            )
-        }
-    }
-
-    fun addFuelForVehicle(
+    fun addFuel(
         vehicle: Vehicle,
         dateTime: LocalDateTime? = LocalDateTime.now(),
         odoReading: Int?,
@@ -172,17 +147,11 @@ class Book(
         }
     }
 
-    fun setIsFullTank(vehicleName: String, odoReading: Int): BookEntry? {
+    fun setIsFullTank(vehicle: Vehicle, odoReading: Int): BookEntry? {
         return transaction {
-            vehicleService.getVehicle(vehicleName).bookEntries
+            vehicle.bookEntries
                 .find { it.odometer == odoReading && it.type == EntryType.FUEL }
                 ?.apply { isFullTank = true }
-        }
-    }
-
-    fun getLastFuelEntry(vehicle: String): BookEntry? {
-        return transaction {
-            vehicleService.getVehicle(vehicle).lastEntry(EntryType.FUEL)
         }
     }
 
