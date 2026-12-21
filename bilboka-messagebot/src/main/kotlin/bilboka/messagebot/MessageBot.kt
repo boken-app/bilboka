@@ -29,6 +29,7 @@ class MessageBot(
 ) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
+    private val conversations = ConversationBank()
 
     /** Den første kommandoen som matcher en melding, vinner, så rekkefølgen betyr noe. */
     private val commands: List<ChatCommand> = listOf(
@@ -89,7 +90,7 @@ class MessageBot(
             }
         } catch (e: Exception) {
             // Samtalen kan ha svar eller angre-handling for noe som ikke ble lagret. Neste melding starter en ny.
-            ConversationBank.remove(conversation)
+            conversations.remove(conversation)
             throw e
         }
     }
@@ -129,9 +130,10 @@ class MessageBot(
     }
 
     private fun findConversationOrInitiateNew(senderID: String): Conversation {
-        logger.debug("${ConversationBank.size()} aktive samtaler")
-        return ConversationBank.find(senderID, botMessenger.sourceID)
-            ?: ConversationBank.initiate(
+        conversations.removeIdle()
+        logger.debug("${conversations.size()} aktive samtaler")
+        return conversations.find(senderID, botMessenger.sourceID)
+            ?: conversations.initiate(
                 Conversation(
                     senderID = senderID,
                     botMessenger = botMessenger
@@ -140,36 +142,7 @@ class MessageBot(
     }
 
     fun reset() {
-        ConversationBank.reset()
-    }
-
-    private object ConversationBank {
-        private val conversations = mutableMapOf<String, Conversation>()
-
-        fun find(sender: String, sourceID: String): Conversation? {
-            return conversations[key(sender, sourceID)]
-        }
-
-        fun initiate(conversation: Conversation): Conversation {
-            conversations[key(conversation.senderID, conversation.getSource())] = conversation
-            return conversation
-        }
-
-        fun remove(conversation: Conversation) {
-            conversations.remove(key(conversation.senderID, conversation.getSource()))
-        }
-
-        private fun key(sender: String, sourceID: String): String {
-            return "$sourceID-$sender"
-        }
-
-        fun reset() {
-            conversations.clear()
-        }
-
-        fun size(): Int {
-            return conversations.size
-        }
+        conversations.reset()
     }
 
 }
