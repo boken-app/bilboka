@@ -15,14 +15,14 @@ class CommandRoutingTest : AbstractMessageBotTest() {
     @ParameterizedTest(name = "\"{0}\" -> {1}")
     @MethodSource("routes")
     fun routesToExpectedCommand(message: String, expected: KClass<*>?) {
-        val command = messagebot.commandFor(message, registeredSenderID)
+        val command = messagebot.commandFor(message, registeredUser)
         if (expected == null) assertThat(command).isNull() else assertThat(command).isInstanceOf(expected.java)
     }
 
     @ParameterizedTest(name = "\"{0}\"")
     @MethodSource("unregisteredRoutes")
     fun unregisteredUserOnlyReachesGeneralCommands(message: String, expected: KClass<*>?) {
-        val command = messagebot.commandFor(message, unregisteredSenderID)
+        val command = messagebot.commandFor(message, null)
         if (expected == null) assertThat(command).isNull() else assertThat(command).isInstanceOf(expected.java)
     }
 

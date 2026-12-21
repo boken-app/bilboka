@@ -2,7 +2,6 @@ package bilboka.messagebot.commands
 
 import bilboka.core.trips.TripService
 import bilboka.core.book.Book
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
@@ -10,9 +9,8 @@ import bilboka.messagebot.commands.common.*
 internal class ReportGetter(
     val book: Book,
     val vehicleService: VehicleService,
-    private val tripService: TripService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val tripService: TripService
+) : CarBookCommand() {
     private val rapportMatcher = Regex("rapport(?:er)?$WORD_END", RegexOption.IGNORE_CASE) // også "turrapport" og "vedlikeholdsrapport"
     private val maintenanceMatcher = Regex("vedlikehold|vedl", RegexOption.IGNORE_CASE)
     private val tripMatcher = Regex("\\btur(?:er)?(?=\\b|rapport)", RegexOption.IGNORE_CASE)

@@ -2,7 +2,6 @@ package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
 import bilboka.core.book.domain.normalizeAsMaintenanceItem
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
@@ -18,9 +17,8 @@ private val commentRegex = Regex("[\\w\\d\\sæøå?!,.-]{3,}")
 
 internal class MaintenanceAdder(
     private val book: Book,
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService), Undoable<Int> {
+    private val vehicleService: VehicleService
+) : CarBookCommand(), Undoable<Int> {
     private val matcher = keywordRegex
 
     override fun isMatch(message: String): Boolean {

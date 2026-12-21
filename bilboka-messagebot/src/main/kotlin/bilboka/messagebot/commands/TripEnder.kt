@@ -2,7 +2,6 @@ package bilboka.messagebot.commands
 
 import bilboka.core.trips.TripService
 import bilboka.core.trips.domain.Trip
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
@@ -12,9 +11,8 @@ import bilboka.messagebot.formatShort
 
 internal class TripEnder(
     private val vehicleService: VehicleService,
-    private val tripService: TripService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val tripService: TripService
+) : CarBookCommand() {
     private val endTripMatcher = keywords("avslutt tur", "stopp tur")
 
     override fun isMatch(message: String): Boolean {

@@ -1,7 +1,6 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.entryClosestTo
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.OdometerUnit.KILOMETERS
@@ -17,9 +16,8 @@ import bilboka.messagebot.formatAsDate
 import org.slf4j.LoggerFactory
 
 internal class VehicleInfo(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     private val matcher = Regex(

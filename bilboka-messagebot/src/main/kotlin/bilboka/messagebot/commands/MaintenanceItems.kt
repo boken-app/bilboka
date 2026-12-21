@@ -1,14 +1,12 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
-import bilboka.core.user.UserService
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.CarBookCommand
 
 internal class MaintenanceItems(
-    private val book: Book,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val book: Book
+) : CarBookCommand() {
     private val matcher = Regex(
         "^(vedlikeholdspunkt|vedlikehold|vedl)$",
         RegexOption.IGNORE_CASE

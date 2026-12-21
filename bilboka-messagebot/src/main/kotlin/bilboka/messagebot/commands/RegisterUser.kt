@@ -34,7 +34,7 @@ internal class RegisterUser(
                     "Feil kode! 🤨"
                 )
             }
-        } else if (userService.findUserByRegistration(conversation.getSource(), conversation.senderID) == null) {
+        } else if (conversation.user == null) {
             conversation.claim(this, State(regInProgress = true))
             conversation.sendReply(
                 "Klar for registrering! Skriv din hemmelige kode 🗝"

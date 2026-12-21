@@ -4,7 +4,6 @@ import bilboka.core.book.Book
 import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EntryType
 import bilboka.core.book.domain.normalizeAsMaintenanceItem
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
@@ -17,9 +16,8 @@ import bilboka.messagebot.formatAsDate
 
 internal class LastEntryGetter(
     private val book: Book,
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val keywordMatcher = keywords("siste")
     private val vehicleRegex = VEHICLE_REGEX
     private val maintenanceItemRegex = Regex("([\\wæøå]+(?:[\\s-][\\wæøå]+)*)", RegexOption.IGNORE_CASE)

@@ -1,6 +1,5 @@
 package bilboka.messagebot.commands
 
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.normaliserTegnkombinasjon
 import bilboka.integration.autosys.dto.Kjoretoydata
@@ -15,9 +14,8 @@ import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 
 internal class VehicleInfoAutosys(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val matcher = Regex(
         "$WORD_START(autosys-data)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE

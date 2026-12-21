@@ -1,7 +1,6 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.trips.TripService
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
@@ -10,9 +9,8 @@ private val nameRegex = Regex("[\\w\\d\\sæøå?!,.-]{3,}")
 
 internal class TripStarter(
     private val vehicleService: VehicleService,
-    private val tripService: TripService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val tripService: TripService
+) : CarBookCommand() {
     private val startTripMatcher = keywords("start tur")
 
     override fun isMatch(message: String): Boolean {

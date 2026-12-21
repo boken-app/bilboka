@@ -1,6 +1,5 @@
 package bilboka.messagebot.commands
 
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.integration.autosys.dto.AkselDekkOgFelgKombinasjon
 import bilboka.integration.autosys.dto.Kjoretoydata
@@ -9,9 +8,8 @@ import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 
 internal class VehicleInfoDekkOgFelg(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val matcher = Regex(
         "$WORD_START(autosys-dekkogfelg)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE

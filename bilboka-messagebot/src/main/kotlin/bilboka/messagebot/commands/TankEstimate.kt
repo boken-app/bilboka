@@ -1,6 +1,5 @@
 package bilboka.messagebot.commands
 
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
@@ -8,9 +7,8 @@ import bilboka.messagebot.commands.common.*
 import bilboka.messagebot.formatShort
 
 internal class TankEstimate(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val estimatMatcher = keywords("estimat", "tankestimat")
 
     override fun isMatch(message: String): Boolean {
