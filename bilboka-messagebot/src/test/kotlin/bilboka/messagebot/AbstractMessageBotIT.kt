@@ -38,6 +38,9 @@ abstract class AbstractMessageBotIT : H2Test() {
     @Autowired
     lateinit var userService: UserService
 
+    @Autowired
+    lateinit var book: Book
+
     @MockkBean(relaxed = true)
     lateinit var akfDatautleveringConsumer: AkfDatautleveringConsumer
 

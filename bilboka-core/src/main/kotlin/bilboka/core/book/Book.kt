@@ -100,15 +100,73 @@ class Book(
     ): BookEntry {
         return transaction {
             validateFuelEntry(vehicle, dateTime, odoReading, amount, costNOK)
-            vehicle.addFuel(
-                enteredBy = enteredBy,
-                dateTime = dateTime,
-                odometer = odoReading,
-                amount = amount,
-                costNOK = costNOK,
-                isFull = isFull,
-                source = source
-            )
+            newEntry(vehicle, EntryType.FUEL, dateTime, odoReading, enteredBy, source) {
+                this.amount = amount
+                this.costNOK = costNOK
+                this.isFullTank = isFull
+            }
+        }
+    }
+
+    fun addMaintenance(
+        vehicle: Vehicle,
+        maintenanceItem: String,
+        odoReading: Int?,
+        amount: Double? = null,
+        costNOK: Double? = null,
+        comment: String? = null,
+        enteredBy: User? = null,
+        source: String,
+        dateTime: LocalDateTime? = LocalDateTime.now(),
+        createIfMissing: Boolean = false
+    ): BookEntry {
+        return transaction {
+            val itemEntity = MaintenanceItems.getItem(maintenanceItem)
+                ?: if (createIfMissing) MaintenanceItem.new { item = maintenanceItem }
+                else throw MaintenanceItemMissingException(maintenanceItem)
+            newEntry(vehicle, EntryType.MAINTENANCE, dateTime, odoReading, enteredBy, source) {
+                this.maintenanceItem = itemEntity
+                this.comment = comment
+                this.amount = amount
+                this.costNOK = costNOK
+            }
+        }
+    }
+
+    fun addComment(
+        vehicle: Vehicle,
+        comment: String,
+        odoReading: Int? = null,
+        costNOK: Double? = null,
+        enteredBy: User? = null,
+        source: String,
+        dateTime: LocalDateTime? = LocalDateTime.now(),
+    ): BookEntry {
+        return transaction {
+            newEntry(vehicle, EntryType.BASIC, dateTime, odoReading, enteredBy, source) {
+                this.comment = comment
+                this.costNOK = costNOK
+            }
+        }
+    }
+
+    private fun newEntry(
+        forVehicle: Vehicle,
+        entryType: EntryType,
+        at: LocalDateTime?,
+        odoReading: Int?,
+        by: User?,
+        from: String,
+        init: BookEntry.() -> Unit = {}
+    ): BookEntry {
+        return BookEntry.new {
+            vehicle = forVehicle
+            type = entryType
+            dateTime = at
+            odometer = odoReading
+            enteredBy = by
+            source = from
+            init()
         }
     }
 
@@ -159,15 +217,9 @@ class Book(
     fun noteTripStart(trip: Trip): BookEntry {
         return transaction {
             trip.vehicle.bookEntries.validateChronologyOf(trip.dateTimeStart, trip.odometerStart)
-            BookEntry.new {
-                dateTime = trip.dateTimeStart
-                odometer = trip.odometerStart
-                vehicle = trip.vehicle
-                type = EntryType.EVENT
+            newEntry(trip.vehicle, EntryType.EVENT, trip.dateTimeStart, trip.odometerStart, trip.enteredBy, "INTERNAL") {
                 event = EventType.TRIP_START
                 comment = "Startet tur '${trip.tripName}'"
-                source = "INTERNAL"
-                enteredBy = trip.enteredBy
             }
         }
     }
@@ -177,15 +229,9 @@ class Book(
             val endTime = trip.dateTimeEnd ?: throw BookEntryException("Mangler avslutningstidspunkt for tur")
             val endOdo = trip.odometerEnd ?: throw BookEntryException("Mangler avslutnings-kilometer for tur")
             trip.vehicle.bookEntries.validateChronologyOf(endTime, endOdo)
-            BookEntry.new {
-                dateTime = endTime
-                odometer = endOdo
-                vehicle = trip.vehicle
-                type = EntryType.EVENT
+            newEntry(trip.vehicle, EntryType.EVENT, endTime, endOdo, endedBy, "INTERNAL") {
                 event = EventType.TRIP_END
                 comment = "Avsluttet tur '${trip.tripName}'"
-                source = "INTERNAL"
-                enteredBy = endedBy
             }
         }
     }
@@ -210,14 +256,8 @@ class Book(
     ): BookEntry {
         return transaction {
             validateTimeAndOrOdo(vehicle.bookEntries, dateTime, odoReading)
-            BookEntry.new {
-                this.dateTime = dateTime
-                odometer = odoReading
-                this.vehicle = vehicle
-                type = EntryType.EVENT
+            newEntry(vehicle, EntryType.EVENT, dateTime, odoReading, enteredBy, source) {
                 event = EventType.EU_KONTROLL_OK
-                this.source = source
-                this.enteredBy = enteredBy
             }
         }
     }
@@ -231,14 +271,8 @@ class Book(
     ): BookEntry {
         return transaction {
             validateTimeAndOrOdo(vehicle.bookEntries, dateTime, odoReading)
-            BookEntry.new {
-                this.dateTime = dateTime
-                odometer = odoReading
-                this.vehicle = vehicle
-                type = EntryType.EVENT
+            newEntry(vehicle, EntryType.EVENT, dateTime, odoReading, enteredBy, source) {
                 event = EventType.SERVICE
-                this.source = source
-                this.enteredBy = enteredBy
             }
         }
     }

@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test
 class MaintenanceAdderTest : AbstractMessageBotTest() {
 
     @Test
-    fun addMaintenance_doesCallToVehicle() {
+    fun addMaintenance_doesCallToBook() {
         val mockVehicle = mockVehicle("testbilen")
         mockMaintenanceFor(mockVehicle, "PANSER")
 
@@ -19,9 +19,10 @@ class MaintenanceAdderTest : AbstractMessageBotTest() {
         messagebot.processMessage("nei", registeredSenderID)
 
         verify {
-            mockVehicle.enterMaintenance(
+            book.addMaintenance(
+                vehicle = mockVehicle,
                 maintenanceItem = "PANSER",
-                odometer = 34456,
+                odoReading = 34456,
                 comment = null,
                 source = any(),
                 enteredBy = any(),
@@ -40,9 +41,10 @@ class MaintenanceAdderTest : AbstractMessageBotTest() {
         verify { botMessenger.sendMessage(message = match { it.contains("Registrert") }, any()) }
 
         verify {
-            mockVehicle.enterMaintenance(
+            book.addMaintenance(
+                vehicle = mockVehicle,
                 maintenanceItem = "OVERLEDNING",
-                odometer = 45680,
+                odoReading = 45680,
                 comment = "grønn og fin",
                 source = any(),
                 enteredBy = any(),
@@ -54,7 +56,7 @@ class MaintenanceAdderTest : AbstractMessageBotTest() {
     private fun mockMaintenanceFor(mockVehicle: Vehicle, item: String) {
         every { book.maintenanceItems() } returns setOf(item)
         every {
-            mockVehicle.enterMaintenance(any(), any(), any(), any(), any(), any(), any(), any(), any())
+            book.addMaintenance(mockVehicle, any(), any(), any(), any(), any(), any(), any(), any(), any())
         } returns bookEntry()
     }
 }

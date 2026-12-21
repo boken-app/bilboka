@@ -2,6 +2,7 @@ package bilboka.core
 
 import bilboka.core.book.Book
 import bilboka.core.book.BookEntryChronologyException
+import bilboka.core.book.MaintenanceItemMissingException
 import bilboka.core.book.OdometerShouldNotBeDecreasingException
 import bilboka.core.book.OdometerWayTooLargeException
 import bilboka.core.book.domain.EntryType
@@ -95,24 +96,8 @@ class CarBookIT : H2Test() {
 
     @Test
     fun addFuelForXC70_succeedsAndValidatesOnlyAgainsLatest() {
-        transaction {
-            vehicle.addFuel(
-                123456,
-                23.6,
-                300.0,
-                dateTime = LocalDateTime.now().minusDays(3),
-                source = "test"
-            )
-        }
-        transaction {
-            vehicle.addFuel(
-                1234,
-                23.6,
-                300.0,
-                dateTime = LocalDateTime.now().minusDays(2),
-                source = "test"
-            )
-        }
+        vehicle.addTestEntry(odometer = 123456, dateTime = LocalDateTime.now().minusDays(3))
+        vehicle.addTestEntry(odometer = 1234, dateTime = LocalDateTime.now().minusDays(2))
 
         assertDoesNotThrow {
             book.addFuelForVehicle(
@@ -127,24 +112,8 @@ class CarBookIT : H2Test() {
 
     @Test
     fun addFuelForXC70_failsAndValidatesOnlyAgainsLatest() {
-        transaction {
-            vehicle.addFuel(
-                123456,
-                23.6,
-                300.0,
-                dateTime = LocalDateTime.now().minusDays(3),
-                source = "test"
-            )
-        }
-        transaction {
-            vehicle.addFuel(
-                1234,
-                23.6,
-                300.0,
-                dateTime = LocalDateTime.now().minusDays(4),
-                source = "test"
-            )
-        }
+        vehicle.addTestEntry(odometer = 123456, dateTime = LocalDateTime.now().minusDays(3))
+        vehicle.addTestEntry(odometer = 1234, dateTime = LocalDateTime.now().minusDays(4))
 
         assertThrows<BookEntryChronologyException> {
             book.addFuelForVehicle(
@@ -254,21 +223,70 @@ class CarBookIT : H2Test() {
 
     @Test
     fun canEnterAndGetMaintenance() {
-        transaction {
-            vehicle.enterMaintenance(
-                odometer = 12347,
-                maintenanceItem = "BREMSEKLOSSER",
-                comment = "Venstre foran",
-                amount = 12.4,
-                costNOK = 22.43,
-                source = "test",
-                createIfMissing = true
-            )
-        }
+        book.addMaintenance(
+            vehicle,
+            odoReading = 12347,
+            maintenanceItem = "BREMSEKLOSSER",
+            comment = "Venstre foran",
+            amount = 12.4,
+            costNOK = 22.43,
+            source = "test",
+            createIfMissing = true
+        )
 
         assertThat(book.maintenanceItems()).contains("BREMSEKLOSSER")
         transaction {
             assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.odometer).isEqualTo(12347)
+        }
+    }
+
+    @Test
+    fun addMaintenance_findsItemByUnnormalizedName() {
+        book.addMaintenance(vehicle, "Olje skift", 1000, source = "test", createIfMissing = true)
+        book.addMaintenance(vehicle, "olje skift", 2000, source = "test")
+
+        assertThat(book.maintenanceItems()).containsExactly("OLJE_SKIFT")
+        transaction {
+            assertThat(vehicle.lastMaintenance("olje skift")?.odometer).isEqualTo(2000)
+        }
+    }
+
+    @Test
+    fun addMaintenance_failsWhenItemIsMissing() {
+        assertThrows<MaintenanceItemMissingException> {
+            book.addMaintenance(vehicle, "PANSER", 1000, source = "test")
+        }
+    }
+
+    @Test
+    fun canEnterComment() {
+        book.addComment(
+            vehicle,
+            comment = "kommentar-test",
+            dateTime = LocalDateTime.now().minusDays(2),
+            costNOK = 130.0,
+            odoReading = 234565,
+            source = "test",
+        )
+
+        transaction {
+            assertThat(vehicle.lastEntry(EntryType.BASIC)?.comment).isEqualTo("kommentar-test")
+        }
+    }
+
+    @Test
+    fun addFuelIncomplete_getsDefaultValues() {
+        val before = LocalDateTime.now()
+        book.addFuelForVehicle(vehicle, odoReading = 12356, amount = 12.2, costNOK = null, source = "test")
+
+        transaction {
+            val fuelEntry = vehicle.lastEntry(EntryType.FUEL)
+            assertThat(fuelEntry?.odometer).isEqualTo(12356)
+            assertThat(fuelEntry?.amount).isEqualTo(12.2)
+            assertThat(fuelEntry?.costNOK).isNull()
+            assertThat(fuelEntry?.pricePerLiter()).isNull()
+            assertThat(fuelEntry?.isFullTank).isFalse
+            assertThat(fuelEntry?.dateTime).isAfterOrEqualTo(before)
         }
     }
 
