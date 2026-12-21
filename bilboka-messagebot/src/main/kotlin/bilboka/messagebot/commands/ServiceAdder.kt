@@ -15,7 +15,7 @@ internal class ServiceAdder(
     userService: UserService
 ) : CarBookCommand(userService), Undoable<Int> {
     private val matcher = Regex(
-        "(service)\\s+${VEHICLE_REGEX.pattern}",
+        "$WORD_START(service)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
     )
 

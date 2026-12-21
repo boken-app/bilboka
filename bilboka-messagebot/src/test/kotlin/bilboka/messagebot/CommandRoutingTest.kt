@@ -14,8 +14,9 @@ class CommandRoutingTest : AbstractMessageBotTest() {
 
     @ParameterizedTest(name = "\"{0}\" -> {1}")
     @MethodSource("routes")
-    fun routesToExpectedCommand(message: String, expected: KClass<*>) {
-        assertThat(messagebot.commandFor(message, registeredSenderID)).isInstanceOf(expected.java)
+    fun routesToExpectedCommand(message: String, expected: KClass<*>?) {
+        val command = messagebot.commandFor(message, registeredSenderID)
+        if (expected == null) assertThat(command).isNull() else assertThat(command).isInstanceOf(expected.java)
     }
 
     @ParameterizedTest(name = "\"{0}\"")
@@ -55,6 +56,19 @@ class CommandRoutingTest : AbstractMessageBotTest() {
             arguments("eu xc70", PKKChecker::class),
             arguments("oppdater-eu-fra-autosys xc70", PKKUpdater::class),
             arguments("service xc70", ServiceAdder::class),
+            // Ord som inneholder et nøkkelord, skal ikke trigge kommandoen
+            arguments("drivstoffpriser", FuelPriceStatistics::class),
+            arguments("tankestimat xc70 12345", TankEstimate::class),
+            arguments("vedlikeholdsrapport xc70", ReportGetter::class),
+            arguments("registreringsnummer", null),
+            arguments("feilfri", null),
+            // Flere nøkkelord i samme melding
+            arguments("priser diesel", FuelPriceStatistics::class),
+            arguments("tank estimat xc70 12345", TankEstimate::class),
+            arguments("rapport siste år xc70", ReportGetter::class),
+            // Æ, ø og å er bokstaver
+            arguments("Ny bremseklosser på xc70", MaintenanceAdder::class),
+            arguments("nyåpnet", null),
         )
 
         @JvmStatic

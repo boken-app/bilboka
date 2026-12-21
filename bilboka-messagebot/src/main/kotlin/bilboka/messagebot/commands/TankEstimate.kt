@@ -11,7 +11,7 @@ internal class TankEstimate(
     private val vehicleService: VehicleService,
     userService: UserService
 ) : CarBookCommand(userService) {
-    private val estimatMatcher = Regex("estimat", RegexOption.IGNORE_CASE)
+    private val estimatMatcher = keywords("estimat", "tankestimat")
 
     override fun isMatch(message: String): Boolean {
         return estimatMatcher.containsMatchIn(message)

@@ -4,6 +4,7 @@ import bilboka.core.book.Book
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.keywords
 import bilboka.messagebot.commands.common.CarBookCommand
 import bilboka.messagebot.format
 import java.time.LocalDate
@@ -12,10 +13,7 @@ internal class FuelPriceStatistics(
     private val book: Book,
     userService: UserService
 ) : CarBookCommand(userService) {
-    private val matcher = Regex(
-        "(prisstatistikk|statistikk|priser|drivstoffpriser|stats)",
-        RegexOption.IGNORE_CASE
-    )
+    private val matcher = keywords("prisstatistikk", "statistikk", "priser", "drivstoffpriser", "stats")
 
     override fun isMatch(message: String): Boolean {
         return matcher.containsMatchIn(message)

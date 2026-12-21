@@ -18,10 +18,7 @@ internal class FuelEntryAdder(
     userService: UserService
 ) : CarBookCommand(userService), Undoable<Int> {
     override fun isMatch(message: String): Boolean {
-        return Regex(
-            "(drivstoff|tank|fylt|fuel|bensin|diesel|tnk|⛽)",
-            IGNORE_CASE
-        ).containsMatchIn(message)
+        return keywords("drivstoff", "tank", "fylt", "fuel", "bensin", "diesel", "tnk", "⛽").containsMatchIn(message)
     }
 
     override fun execute(conversation: Conversation, message: String) {

@@ -6,6 +6,7 @@ import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 import bilboka.messagebot.formatAsDate
 
@@ -15,7 +16,7 @@ internal class TripInfo(
     userService: UserService
 ) : CarBookCommand(userService) {
     private val turinfoMatcher = Regex(
-        "(aktiv tur)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
+        "$WORD_START(aktiv tur)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE
     )
 

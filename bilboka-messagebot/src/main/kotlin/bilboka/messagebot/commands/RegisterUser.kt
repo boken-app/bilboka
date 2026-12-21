@@ -4,6 +4,7 @@ import bilboka.core.user.InvalidRegistrationKeyException
 import bilboka.core.user.UserAlreadyRegisteredException
 import bilboka.core.user.UserService
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.keywords
 import bilboka.messagebot.commands.common.ChatState
 import bilboka.messagebot.commands.common.GeneralChatCommand
 import kotlin.text.RegexOption.IGNORE_CASE
@@ -11,10 +12,7 @@ import kotlin.text.RegexOption.IGNORE_CASE
 internal class RegisterUser(
     private val userService: UserService
 ) : GeneralChatCommand() {
-    private val matcher = Regex(
-        "(reg|registrer)",
-        IGNORE_CASE
-    )
+    private val matcher = keywords("reg", "registrer")
 
     override fun isMatch(message: String): Boolean {
         return matcher.containsMatchIn(message)

@@ -33,17 +33,17 @@ class MessageBot(
     private val commands: List<ChatCommand> = listOf(
             MaintenanceItems(book, userService),
             MaintenanceAdder(book, vehicleService, userService),
+            FuelPriceStatistics(book, userService), // før FuelEntryAdder: "priser diesel"
+            TankEstimate(vehicleService, userService), // før FuelEntryAdder: "tank estimat"
             FuelEntryAdder(book, vehicleService, userService),
+            ReportGetter(book, vehicleService, tripService, userService), // før LastEntryGetter: "rapport siste år"
             LastEntryGetter(book, vehicleService, userService),
-            FuelPriceStatistics(book, userService),
             SmallTalk(),
             Helper(),
             VehicleInfo(vehicleService, userService),
             VehicleInfoAutosys(vehicleService, userService),
             VehicleInfoDekkOgFelg(vehicleService, userService),
             VehicleInfoDimensjoner(vehicleService, userService),
-            TankEstimate(vehicleService, userService),
-            ReportGetter(book, vehicleService, tripService, userService),
             UserInfo(),
             RegisterUser(userService),
             UndoLast(userService),

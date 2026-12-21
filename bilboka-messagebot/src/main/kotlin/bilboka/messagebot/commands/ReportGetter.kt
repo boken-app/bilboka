@@ -13,7 +13,7 @@ internal class ReportGetter(
     private val tripService: TripService,
     userService: UserService
 ) : CarBookCommand(userService) {
-    private val rapportMatcher = Regex("rapport", RegexOption.IGNORE_CASE)
+    private val rapportMatcher = Regex("rapport(?:er)?$WORD_END", RegexOption.IGNORE_CASE) // også "turrapport" og "vedlikeholdsrapport"
     private val maintenanceMatcher = Regex("vedlikehold|vedl", RegexOption.IGNORE_CASE)
     private val tripMatcher = Regex("\\btur(?:er)?(?=\\b|rapport)", RegexOption.IGNORE_CASE)
     private val yearRegex = Regex("\\d{4}")

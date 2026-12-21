@@ -15,7 +15,7 @@ internal class TripEnder(
     private val tripService: TripService,
     userService: UserService
 ) : CarBookCommand(userService) {
-    private val endTripMatcher = Regex("(avslutt tur|stopp tur)", RegexOption.IGNORE_CASE)
+    private val endTripMatcher = keywords("avslutt tur", "stopp tur")
 
     override fun isMatch(message: String): Boolean {
         return endTripMatcher.containsMatchIn(message)

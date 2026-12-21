@@ -13,7 +13,7 @@ internal class TripStarter(
     private val tripService: TripService,
     userService: UserService
 ) : CarBookCommand(userService) {
-    private val startTripMatcher = Regex("start tur", RegexOption.IGNORE_CASE)
+    private val startTripMatcher = keywords("start tur")
 
     override fun isMatch(message: String): Boolean {
         return startTripMatcher.containsMatchIn(message)

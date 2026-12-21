@@ -8,6 +8,7 @@ import bilboka.integration.autosys.dto.Registreringsstatus
 import bilboka.integration.autosys.dto.hasBevaringsverdig
 import bilboka.integration.autosys.dto.merkeOgHandelsbetegnelse
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 import bilboka.messagebot.format
 import java.time.LocalDate
@@ -18,7 +19,7 @@ internal class VehicleInfoAutosys(
     userService: UserService
 ) : CarBookCommand(userService) {
     private val matcher = Regex(
-        "(autosys-data)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
+        "$WORD_START(autosys-data)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE
     )
 

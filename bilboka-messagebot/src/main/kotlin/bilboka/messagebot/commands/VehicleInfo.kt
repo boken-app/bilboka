@@ -10,6 +10,7 @@ import bilboka.core.vehicle.domain.normaliserTegnkombinasjon
 import bilboka.integration.autosys.consumer.KjoretoydataIngenTreffException
 import bilboka.integration.autosys.dto.Kjoretoydata
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 import bilboka.messagebot.format
 import bilboka.messagebot.formatAsDate
@@ -22,7 +23,7 @@ internal class VehicleInfo(
     private val logger = LoggerFactory.getLogger(javaClass)
 
     private val matcher = Regex(
-        "(inf|info|kjøretøyinfo)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
+        "$WORD_START(inf|info|kjøretøyinfo)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE
     )
 

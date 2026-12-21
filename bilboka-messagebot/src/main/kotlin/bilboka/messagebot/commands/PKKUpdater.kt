@@ -16,7 +16,7 @@ internal class PKKUpdater(
     userService: UserService
 ) : CarBookCommand(userService), Undoable<Int> {
     private val matcher = Regex(
-        "(oppdater-eu-fra-autosys)\\s+${VEHICLE_REGEX.pattern}",
+        "$WORD_START(oppdater-eu-fra-autosys)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
     )
 

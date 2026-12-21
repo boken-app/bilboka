@@ -9,7 +9,7 @@ import bilboka.messagebot.commands.common.*
 import kotlin.text.RegexOption.IGNORE_CASE
 
 private val keywordRegex = Regex(
-    "^(?:regmaint|bytte|vedlikehold|skifte|skift|bytt|nye|nytt|ny)",
+    "^(?:regmaint|byttet|bytte|bytt|vedlikehold|skiftet|skifte|skift|nye|nytt|ny)$WORD_END",
     IGNORE_CASE
 )
 private val vehicleRegex = VEHICLE_REGEX
