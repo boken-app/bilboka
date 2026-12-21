@@ -130,7 +130,7 @@ class TripsIT : H2Test() {
     }
 
     private fun addFullTank(odo: Int, day: Int) {
-        vehicle.addFuel(odo, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.of(2023, 7, day, 12, 0))
+        transaction { vehicle.addFuel(odo, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.of(2023, 7, day, 12, 0)) }
     }
 
     private fun addTrip(vehicle: Vehicle, name: String, odo: Int, start: LocalDateTime) {

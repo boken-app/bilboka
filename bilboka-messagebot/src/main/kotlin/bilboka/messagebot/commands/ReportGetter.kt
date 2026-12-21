@@ -40,9 +40,9 @@ internal class ReportGetter(
                 replyWithReportOrNothing(
                     conversation,
                     filename = "turrapport${year.content as Int? ?: ""}_${
-                        (vehicle.content as Vehicle).name.lowercase().replace(" ", "_")
+                        vehicle.name.lowercase().replace(" ", "_")
                     }"
-                ) { tripService.getTripReport(vehicle.content as Vehicle, year.content as Int?) }
+                ) { tripService.getTripReport(vehicle, year.content as Int?) }
             } else if (isMaint.content as Boolean) {
                 replyWithReportOrNothing(
                     conversation,
