@@ -1,12 +1,10 @@
-package bilboka.core
+package bilboka.core.trips
 
 import bilboka.core.book.Book
 import bilboka.core.fuelestimation.ConsumptionEstimator
 import bilboka.core.report.ReportGenerator
-import bilboka.core.trips.TripSummary
 import bilboka.core.trips.domain.Trip
 import bilboka.core.trips.domain.Trips
-import bilboka.core.trips.summarize
 import bilboka.core.user.domain.User
 import bilboka.core.vehicle.domain.Vehicle
 import org.jetbrains.exposed.v1.core.eq

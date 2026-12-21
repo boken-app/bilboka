@@ -48,7 +48,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
 
     fun lastEntry(): BookEntry? {
         return datedEntries()
-            .maxByOrNull { it.dateTime!! }
+            .maxWithOrNull(byTimeThenOdometer)
     }
 
     fun lastOdometer(): Int? {
@@ -58,7 +58,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     fun lastOdometerEntry(): BookEntry? {
         return datedEntries()
             .filter { it.odometer != null }
-            .maxByOrNull { it.dateTime!! }
+            .maxWithOrNull(byTimeThenOdometer)
     }
 
     fun lastPKK(): BookEntry? {
@@ -73,7 +73,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
         return datedEntries()
             .filter { it.type == type }
             .run { extraFilter?.let { filter(it) } ?: this }
-            .maxByOrNull { it.dateTime!! }
+            .maxWithOrNull(byTimeThenOdometer)
     }
 
     fun lastMaintenance(maintenanceItem: String): BookEntry? {
@@ -81,7 +81,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
             .filter { it.type == EntryType.MAINTENANCE }
             .filter { it.maintenanceItem == MaintenanceItems.getItem(maintenanceItem) }
 
-        val lastWithDate = maintenanceOfRightType.filter { it.dateTime != null }.maxByOrNull { it.dateTime!! }
+        val lastWithDate = maintenanceOfRightType.filter { it.dateTime != null }.maxWithOrNull(byTimeThenOdometer)
         val lastWithOdo = maintenanceOfRightType.filter { it.odometer != null }.maxByOrNull { it.odometer!! }
         return lastWithDate?.let {
             if (it.odometer != null && it.odometer!! < (lastWithOdo?.odometer ?: 0)) lastWithOdo else it
@@ -140,6 +140,9 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
         return tegnkombinasjon.normaliserTegnkombinasjon() == tegnkombinasjonNormalisert()
     }
 }
+
+/** Ved likt tidspunkt regnes oppføringen med høyest kilometerstand som den siste. */
+private val byTimeThenOdometer = compareBy<BookEntry>({ it.dateTime }, { it.odometer })
 
 fun String.normaliserTegnkombinasjon(): String {
     return this.uppercase().replace(" ", "").replace("-", "")

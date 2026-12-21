@@ -157,8 +157,8 @@ class Book(
             BookEntry
                 .find { BookEntries.type eq EntryType.FUEL }
                 .asSequence()
-                .sortedByDescending { it.dateTime }
                 .filter { it.dateTime != null }
+                .sortedDescending()
                 .filter { it.pricePerLiter() != null }
                 .filter { fuelType?.run { it.vehicle.fuelType == this } ?: true }
                 .take(n)
@@ -285,10 +285,6 @@ class Book(
 }
 
 private fun BookEntry.isTripEvent() = event == EventType.TRIP_START || event == EventType.TRIP_END
-
-fun String.toMaintenanceItem(): String {
-    return this.normalizeAsMaintenanceItem()
-}
 
 class OdometerShouldNotBeDecreasingException(message: String, val lastOdometer: Int) : BookEntryException(message)
 class OdometerWayTooLargeException(message: String, val lastOdometer: Int) : BookEntryException(message)

@@ -9,6 +9,7 @@ import bilboka.core.book.OdometerWayTooLargeException
 import bilboka.core.book.domain.EntryType
 import bilboka.core.book.domain.EventType
 import bilboka.core.report.ReportGenerator
+import bilboka.core.trips.TripService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.Vehicle

@@ -3,6 +3,7 @@ package bilboka.core
 import bilboka.core.book.Book
 import bilboka.core.book.domain.EventType
 import bilboka.core.report.ReportGenerator
+import bilboka.core.trips.TripService
 import bilboka.core.trips.TripSummary
 import bilboka.core.trips.domain.Trip
 import bilboka.core.vehicle.VehicleService

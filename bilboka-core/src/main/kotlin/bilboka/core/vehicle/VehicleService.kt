@@ -52,8 +52,8 @@ class VehicleService(
 
     fun getVehicleById(id: Int): Vehicle {
         return transaction {
-            Vehicle[id]
-        }
+            Vehicle.findById(id)
+        } ?: throw VehicleNotFoundException("Fant ikke bil med id $id", id.toString())
     }
 
     fun findVehicle(vehicleName: String): Vehicle? {

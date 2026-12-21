@@ -1,9 +1,9 @@
 package bilboka.web.resource
 
 import bilboka.client.BookEntryDto
+import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.web.converter.EntryConverter.toDto
-import org.jetbrains.exposed.v1.dao.exceptions.EntityNotFoundException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -26,7 +26,7 @@ class BookEntriesResource(
                     .run { bookEntries.map { it.toDto(odometerUnit) } }
                     .let { ResponseEntity.ok(it) }
             }
-        } catch (e: EntityNotFoundException) {
+        } catch (e: VehicleNotFoundException) {
             ResponseEntity.notFound().build()
         }
     }

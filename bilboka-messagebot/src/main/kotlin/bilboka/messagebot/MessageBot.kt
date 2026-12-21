@@ -1,7 +1,7 @@
 package bilboka.messagebot
 
 import bilboka.core.ImpossibleBilbokaActionException
-import bilboka.core.TripService
+import bilboka.core.trips.TripService
 import bilboka.core.book.Book
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleNotFoundException

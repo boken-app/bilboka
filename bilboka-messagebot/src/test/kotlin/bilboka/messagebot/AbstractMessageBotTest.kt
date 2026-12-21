@@ -1,6 +1,6 @@
 package bilboka.messagebot
 
-import bilboka.core.TripService
+import bilboka.core.trips.TripService
 import bilboka.core.book.Book
 import bilboka.core.book.domain.BookEntries
 import bilboka.core.book.domain.BookEntry

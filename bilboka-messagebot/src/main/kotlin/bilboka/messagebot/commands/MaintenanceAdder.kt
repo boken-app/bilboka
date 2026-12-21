@@ -2,7 +2,6 @@ package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
 import bilboka.core.book.domain.normalizeAsMaintenanceItem
-import bilboka.core.book.toMaintenanceItem
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
@@ -166,7 +165,7 @@ internal class MaintenanceAdder(
         input: String,
     ): String? {
         return book.maintenanceItems().firstOrNull { item ->
-            item == input.toMaintenanceItem()
+            item == input.normalizeAsMaintenanceItem()
         }
     }
 
