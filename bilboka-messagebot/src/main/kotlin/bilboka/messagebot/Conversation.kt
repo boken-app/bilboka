@@ -91,12 +91,12 @@ internal class Conversation(
         return null
     }
 
-    fun claimedBy(by: ChatCommand): Boolean {
-        return claim?.claimedBy == by
+    fun claimingCommand(): ChatCommand? {
+        return claim?.claimedBy
     }
 
-    fun hasClaim(): Boolean {
-        return claim != null
+    fun claimedBy(by: ChatCommand): Boolean {
+        return claim?.claimedBy == by
     }
 
     fun unclaim() {

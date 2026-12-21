@@ -11,7 +11,6 @@ import bilboka.messagebot.commands.*
 import bilboka.messagebot.commands.common.ChatCommand
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.sql.Connection
 
@@ -19,30 +18,19 @@ internal const val FALLBACK_MESSAGE =
     "Forstod ikke helt hva du mente. Prøv igjen eller skriv 'hjelp' om du trenger informasjon."
 
 @Component
-class MessageBot {
+class MessageBot(
+    private val botMessenger: BotMessenger,
+    vehicleService: VehicleService,
+    private val userService: UserService,
+    tripService: TripService,
+    book: Book,
+    pkkService: PKKService,
+) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
 
-    @Autowired
-    private lateinit var botMessenger: BotMessenger
-
-    @Autowired
-    private lateinit var vehicleService: VehicleService
-
-    @Autowired
-    private lateinit var userService: UserService
-
-    @Autowired
-    private lateinit var tripService: TripService
-
-    @Autowired
-    private lateinit var book: Book
-
-    @Autowired
-    private lateinit var pkkService: PKKService
-
-    private val commandRegistry by lazy {
-        setOf(
+    /** Den første kommandoen som matcher en melding, vinner, så rekkefølgen betyr noe. */
+    private val commands: List<ChatCommand> = listOf(
             MaintenanceItems(book, userService),
             MaintenanceAdder(book, vehicleService, userService),
             FuelEntryAdder(book, vehicleService, userService),
@@ -66,7 +54,6 @@ class MessageBot {
             PKKUpdater(vehicleService, pkkService, book, userService),
             ServiceAdder(vehicleService, book, userService),
         )
-    }
 
     fun processMessage(message: String, senderID: String) {
         logger.debug("[meldingslogg] Mottok melding '$message'")
@@ -114,30 +101,25 @@ class MessageBot {
         }
     }
 
+    /** En pågående dialog får meldingen. Ellers går den til den første kommandoen som matcher. */
     private fun runCommands(message: String, conversation: Conversation) {
-        var noMatches = true
-
-        commandRegistry.forEach {
-            if (conversation.claimedBy(it) ||
-                (noMatches && !conversation.hasClaim() && it.isMatch(message) && it.byValidUser(conversation.senderID))
-            ) {
-                logger.debug("Matchet chatregel: ${it.javaClass.name}")
-                if (it !is UndoLast) {
-                    conversation.resetUndoable()
-                }
-                it.execute(
-                    conversation,
-                    message
-                )
-                noMatches = false
-            }
-        }
-
-        if (noMatches) {
+        val command = conversation.claimingCommand() ?: commandFor(message, conversation.senderID)
+        if (command == null) {
             logger.debug("Matchet ingen chatregel")
             // TODO prøve å legge til som kommentar
             conversation.sendPlainReply(FALLBACK_MESSAGE)
+            return
         }
+
+        logger.debug("Matchet chatregel: ${command.javaClass.name}")
+        if (command !is UndoLast) {
+            conversation.resetUndoable()
+        }
+        command.execute(conversation, message)
+    }
+
+    internal fun commandFor(message: String, senderID: String): ChatCommand? {
+        return commands.firstOrNull { it.isMatch(message) && it.byValidUser(senderID) }
     }
 
     private fun ChatCommand.byValidUser(senderID: String): Boolean {
