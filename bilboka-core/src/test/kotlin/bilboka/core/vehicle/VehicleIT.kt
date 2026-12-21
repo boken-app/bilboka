@@ -196,6 +196,31 @@ internal class VehicleIT : H2Test() {
                 assertThat(vehicle.lastMaintenance("BREMSEKLOSSER")?.odometer).isEqualTo(234565)
             }
         }
+
+        @Test
+        fun maintenanceItemIsFoundByUnnormalizedName() {
+            transaction {
+                vehicle.enterMaintenance(
+                    maintenanceItem = "Olje skift",
+                    odometer = 1000,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
+            transaction {
+                vehicle.enterMaintenance(
+                    maintenanceItem = "olje skift",
+                    odometer = 2000,
+                    source = "test",
+                    createIfMissing = true
+                )
+            }
+
+            transaction {
+                assertThat(vehicle.lastMaintenance("olje skift")?.odometer).isEqualTo(2000)
+                assertThat(vehicle.lastMaintenance("OLJE_SKIFT")?.odometer).isEqualTo(2000)
+            }
+        }
     }
 
     @Nested
