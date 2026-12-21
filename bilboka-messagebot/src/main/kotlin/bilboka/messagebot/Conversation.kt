@@ -62,8 +62,9 @@ internal class Conversation(
     /**
      * Bilde-URL-en hentes først når svarene sendes, så oppslaget ikke skjer i transaksjonen.
      * Finnes det ikke noe bilde, eller oppslaget feiler, sendes [fallbackMessage] i stedet.
+     * En [caption] sendes som egen melding etter bildet, bare om bildet ble sendt.
      */
-    fun sendImage(fallbackMessage: String, findImageUrl: () -> String?) {
+    fun sendImage(fallbackMessage: String, caption: String? = null, findImageUrl: () -> String?) {
         pendingReplies.add {
             val url = try {
                 findImageUrl()
@@ -74,6 +75,7 @@ internal class Conversation(
             if (url != null) {
                 logger.debug("[meldingslogg] Sender bilde $url")
                 botMessenger.sendImage(url, senderID)
+                caption?.let { botMessenger.sendMessage(it, senderID) }
             } else {
                 botMessenger.sendMessage(fallbackMessage, senderID)
             }
