@@ -15,6 +15,7 @@ import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.OdometerUnit
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.core.vehicle.domain.Vehicles
+import bilboka.integration.giphy.GiphyConsumer
 import io.mockk.every
 import io.mockk.impl.annotations.InjectMockKs
 import io.mockk.impl.annotations.MockK
@@ -51,6 +52,9 @@ abstract class AbstractMessageBotTest {
     @MockK
     lateinit var pkkService: PKKService
 
+    @MockK
+    lateinit var giphyConsumer: GiphyConsumer
+
     @InjectMockKs
     lateinit var messagebot: MessageBot
 
@@ -65,6 +69,7 @@ abstract class AbstractMessageBotTest {
         every { botMessenger.sourceID } returns messengerSourceID
         justRun { botMessenger.sendMessage(any(), any()) }
         justRun { botMessenger.sendOptions(any(), any(), any()) }
+        justRun { botMessenger.sendImage(any(), any()) }
         setupUser()
         messagebot.reset()
     }

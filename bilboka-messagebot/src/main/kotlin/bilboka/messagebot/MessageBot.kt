@@ -8,6 +8,7 @@ import bilboka.core.user.domain.User
 import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.PKKService
 import bilboka.core.vehicle.VehicleService
+import bilboka.integration.giphy.GiphyConsumer
 import bilboka.messagebot.commands.*
 import bilboka.messagebot.commands.common.ChatCommand
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
@@ -26,6 +27,7 @@ class MessageBot(
     tripService: TripService,
     book: Book,
     pkkService: PKKService,
+    giphyConsumer: GiphyConsumer,
 ) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
@@ -41,6 +43,7 @@ class MessageBot(
             ReportGetter(book, vehicleService, tripService), // før LastEntryGetter: "rapport siste år"
             LastEntryGetter(book, vehicleService),
             SmallTalk(),
+            RandomGif(giphyConsumer),
             Helper(),
             VehicleInfo(vehicleService),
             VehicleInfoAutosys(vehicleService),

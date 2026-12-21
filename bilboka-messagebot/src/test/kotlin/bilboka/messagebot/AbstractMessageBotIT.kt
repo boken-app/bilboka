@@ -11,6 +11,8 @@ import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.integration.autosys.AutosysConfig
 import bilboka.integration.autosys.consumer.AkfDatautleveringConsumer
+import bilboka.integration.giphy.GiphyConfig
+import bilboka.integration.giphy.GiphyConsumer
 import com.ninjasquad.springmockk.MockkBean
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.jdbc.deleteAll
@@ -24,7 +26,7 @@ import org.springframework.stereotype.Component
 import java.util.function.Predicate
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-@SpringBootTest(classes = [MessageBot::class, TestMessenger::class, Book::class, VehicleService::class, AkfDatautleveringConsumer::class, UserService::class, ReportGenerator::class, AutosysConfig::class, TripService::class, PKKService::class])
+@SpringBootTest(classes = [MessageBot::class, TestMessenger::class, Book::class, VehicleService::class, AkfDatautleveringConsumer::class, UserService::class, ReportGenerator::class, AutosysConfig::class, TripService::class, PKKService::class, GiphyConsumer::class, GiphyConfig::class])
 abstract class AbstractMessageBotIT : H2Test() {
 
     @Autowired
@@ -124,12 +126,14 @@ class TestMessenger : BotMessenger {
     var optionsAsked: String? = null
     var recipient: String? = null
     var fileSent: ByteArray? = null
+    var imageSent: String? = null
 
     fun reset() {
         messageSent = null
         recipient = null
         optionsAsked = null
         fileSent = null
+        imageSent = null
     }
 
     override fun sendMessage(message: String, recipientID: String) {
@@ -139,6 +143,11 @@ class TestMessenger : BotMessenger {
 
     override fun sendOptions(message: String, options: List<Pair<String, String>>, recipientID: String) {
         optionsAsked = message
+    }
+
+    override fun sendImage(url: String, recipientID: String) {
+        imageSent = url
+        recipient = recipientID
     }
 
     override fun sendPdf(file: ByteArray, fileName: String, recipientID: String) {
