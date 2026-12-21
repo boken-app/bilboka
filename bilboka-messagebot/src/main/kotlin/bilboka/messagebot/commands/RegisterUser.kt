@@ -24,12 +24,6 @@ internal class RegisterUser(
         if (conversation.withdrawClaim<State>(this)?.regInProgress == true) {
             try {
                 userService.register(conversation.getSource(), conversation.senderID, message)
-                conversation.registerUser(
-                    userService.findUserByRegistration(
-                        conversation.getSource(),
-                        conversation.senderID
-                    ) ?: throw IllegalStateException("Registrerte en bruker men finner den ikke")
-                )
                 conversation.sendReply(
                     "Du er registrert! 🎉"
                 )

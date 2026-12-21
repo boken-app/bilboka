@@ -1,10 +1,8 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
-import bilboka.core.book.domain.BookEntry
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
-import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
 import bilboka.messagebot.formatAsDate
@@ -14,7 +12,7 @@ internal class PKKUpdater(
     private val vehicleService: VehicleService,
     private val book: Book,
     userService: UserService
-) : CarBookCommand(userService), Undoable<BookEntry> {
+) : CarBookCommand(userService), Undoable<Int> {
     private val matcher = Regex(
         "(oppdater-eu-fra-autosys)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
@@ -30,13 +28,14 @@ internal class PKKUpdater(
                 saveOdometerIfKnown(message)
             }
             this.complete()?.let {
+                val vehicle = vehicleService.getVehicleById(vehicleId)
                 book.refreshPKK(
                     vehicle,
                     odometer.takeIf { !it.isUnknown }?.content as Int?,
                     conversation.user,
                     conversation.getSource()
                 )?.let {
-                    conversation.setUndoable(this@PKKUpdater, it)
+                    conversation.setUndoable(this@PKKUpdater, it.id.value)
                     conversation.sendReply("Oppdatert EU-kontroll: ${it.dateTime.formatAsDate()} ved ${it.odometer.orUkjent()} ${vehicle.odometerUnit}")
                 } ?: conversation.sendReply("Ingenting å oppdatere")
             }
@@ -64,7 +63,7 @@ internal class PKKUpdater(
 
         val vehicle = vehicleService.getVehicle(vehicleName)
 
-        with(State(vehicle)) {
+        with(State(vehicle.id.value)) {
             odometer.wasJustQueried = true
             conversation.claim(this@PKKUpdater, this)
             conversation.sendReply(odometer.query)
@@ -72,7 +71,7 @@ internal class PKKUpdater(
     }
 
     class State(
-        val vehicle: Vehicle
+        val vehicleId: Int
     ) : ChatState() {
         val odometer = QueryableDataItem("Kilometerstand? 🔢", mayBeUnknown = true)
 
@@ -84,7 +83,7 @@ internal class PKKUpdater(
         }
     }
 
-    override fun undo(item: BookEntry) {
-        item.delete()
+    override fun undo(item: Int) {
+        book.deleteEntry(item)
     }
 }

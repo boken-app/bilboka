@@ -1,10 +1,8 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
-import bilboka.core.book.domain.BookEntry
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
-import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
 import bilboka.messagebot.formatAsDate
@@ -15,7 +13,7 @@ internal class ServiceAdder(
     private val vehicleService: VehicleService,
     private val book: Book,
     userService: UserService
-) : CarBookCommand(userService), Undoable<BookEntry> {
+) : CarBookCommand(userService), Undoable<Int> {
     private val matcher = Regex(
         "(service)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
@@ -31,6 +29,7 @@ internal class ServiceAdder(
                 saveOdometerIfKnown(message)
             }
             this.complete()?.let {
+                val vehicle = vehicleService.getVehicleById(vehicleId)
                 book.addService(
                     vehicle,
                     LocalDateTime.now(),
@@ -38,7 +37,7 @@ internal class ServiceAdder(
                     conversation.user,
                     conversation.getSource()
                 ).let {
-                    conversation.setUndoable(this@ServiceAdder, it)
+                    conversation.setUndoable(this@ServiceAdder, it.id.value)
                     conversation.sendReply("Registrert service: ${it.dateTime.formatAsDate()} ved ${it.odometer.orUkjent()} ${vehicle.odometerUnit}")
                 }
             }
@@ -66,7 +65,7 @@ internal class ServiceAdder(
 
         val vehicle = vehicleService.getVehicle(vehicleName)
 
-        with(State(vehicle)) {
+        with(State(vehicle.id.value)) {
             odometer.wasJustQueried = true
             conversation.claim(this@ServiceAdder, this)
             conversation.sendReply(odometer.query)
@@ -74,7 +73,7 @@ internal class ServiceAdder(
     }
 
     class State(
-        val vehicle: Vehicle
+        val vehicleId: Int
     ) : ChatState() {
         val odometer = QueryableDataItem("Kilometerstand? 🔢", mayBeUnknown = true)
 
@@ -86,7 +85,7 @@ internal class ServiceAdder(
         }
     }
 
-    override fun undo(item: BookEntry) {
-        item.delete()
+    override fun undo(item: Int) {
+        book.deleteEntry(item)
     }
 }

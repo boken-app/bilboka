@@ -27,7 +27,7 @@ internal class TripEnder(
                 when (this) {
                     State.TripStartDataTypes.VEHICLE ->
                         VEHICLE_REGEX.find(message)
-                            ?.let { vehicleService.getVehicle(it.value) }
+                            ?.let { vehicleService.getVehicle(it.value).id.value }
 
                     State.TripStartDataTypes.ODOMETER -> message.toOdometer()
                 }
@@ -35,7 +35,7 @@ internal class TripEnder(
         } ?: firstAttempt(message)
 
         state.complete()?.apply {
-            val vehicle = state.vehicle.content as Vehicle
+            val vehicle = vehicleService.getVehicleById(state.vehicle.content as Int)
             val odometer = state.odometer.content as Int
             val endedTrip = tripService.endCurrentTrip(vehicle, odometer, conversation.user)
             conversation.replyWithTripStats(vehicle, endedTrip)
@@ -60,7 +60,7 @@ internal class TripEnder(
                 extract(endTripMatcher) {}
                 extract(ODOMETER_REGEX) { it.toOdometer() }
                     .also { odometer.content = it }
-                extract(VEHICLE_REGEX) { vehicleService.findVehicle(it) }
+                extract(VEHICLE_REGEX) { vehicleService.findVehicle(it)?.id?.value }
                     .also { vehicle.content = it }
             }
         }

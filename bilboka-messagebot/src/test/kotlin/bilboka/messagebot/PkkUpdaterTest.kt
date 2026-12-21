@@ -1,6 +1,5 @@
 package bilboka.messagebot
 
-import bilboka.core.book.domain.BookEntry
 import bilboka.core.vehicle.domain.FuelType
 import io.mockk.Called
 import io.mockk.every
@@ -15,6 +14,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
     @Test
     fun updateInfoWhenNothingToDo_repliesUpdated() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
         every { book.refreshPKK(any(), any(), any(), any()) } returns null
 
         messagebot.processMessage("oppdater-eu-fra-autosys testbil", registeredSenderID)
@@ -27,10 +27,11 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
     @Test
     fun updateInfo_asksForOdoAndUpdates() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
 
         val oppdatertDato = LocalDateTime.now().minusDays(4)
         val kilometerstand = 123345
-        every { book.refreshPKK(any(), any(), any(), any()) } returns mockk<BookEntry>().apply {
+        every { book.refreshPKK(any(), any(), any(), any()) } returns bookEntry {
             every { dateTime } returns oppdatertDato
             every { odometer } returns kilometerstand
         }
@@ -51,8 +52,9 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
     @Test
     fun updateInfo_worksWithUnknownOdo() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
 
-        every { book.refreshPKK(any(), any(), any(), any()) } returns mockk(relaxed = true)
+        every { book.refreshPKK(any(), any(), any(), any()) } returns bookEntry()
 
         messagebot.processMessage("oppdater-eu-fra-autosys testbil", registeredSenderID)
         verifySentMessageContains("Kilometerstand?")
@@ -68,6 +70,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
     @Test
     fun updateInfo_odoNotANumber() {
         every { vehicleService.getVehicle(any()) } returns vehicle
+        every { vehicleService.getVehicleById(any()) } returns vehicle
 
         every { book.refreshPKK(any(), any(), any(), any()) } returns mockk()
 

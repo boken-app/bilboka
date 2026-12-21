@@ -4,7 +4,6 @@ import bilboka.core.TripService
 import bilboka.core.book.Book
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
-import bilboka.core.vehicle.domain.Vehicle
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
 
@@ -29,13 +28,14 @@ internal class ReportGetter(
                 when (this) {
                     State.ReportDataTypes.VEHICLE ->
                         VEHICLE_REGEX.find(message)
-                            ?.let { vehicleService.getVehicle(it.value) }
+                            ?.let { vehicleService.getVehicle(it.value).id.value }
                     else -> {}
                 }
             }
         } ?: firstAttempt(message)
 
         state.complete()?.run {
+            val vehicle = vehicleService.getVehicleById(vehicle.content as Int)
             if (isTripReport) {
                 replyWithReportOrNothing(
                     conversation,
@@ -46,15 +46,13 @@ internal class ReportGetter(
             } else if (isMaint.content as Boolean) {
                 replyWithReportOrNothing(
                     conversation,
-                    filename = "vedlikeholdsrapport_${(vehicle.content as Vehicle).name.lowercase().replace(" ", "_")}"
-                ) { book.getMaintenanceReport(vehicle.content as Vehicle) }
+                    filename = "vedlikeholdsrapport_${vehicle.name.lowercase().replace(" ", "_")}"
+                ) { book.getMaintenanceReport(vehicle) }
             } else {
                 replyWithReportOrNothing(
                     conversation,
-                    filename = "rapport${year.content as Int? ?: ""}_${
-                        (vehicle.content as Vehicle).name.lowercase().replace(" ", "_")
-                    }"
-                ) { book.getReport(vehicle.content as Vehicle, year.content as Int?) }
+                    filename = "rapport${year.content as Int? ?: ""}_${vehicle.name.lowercase().replace(" ", "_")}"
+                ) { book.getReport(vehicle, year.content as Int?) }
             }
         } ?: askForNext(conversation, state)
     }
@@ -66,7 +64,7 @@ internal class ReportGetter(
             .extract(maintenanceMatcher) { } != null
         val vehicle = extractor
             .extract(VEHICLE_REGEX) {
-                vehicleService.findVehicle(it)
+                vehicleService.findVehicle(it)?.id?.value
             }
         val year = extractor
             .extract(yearRegex) { it.toInt() }
