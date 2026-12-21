@@ -46,8 +46,10 @@ class MessageBotTripsIT : AbstractMessageBotIT() {
     fun canEndTripWhenVehicleHasNoOdometerUnit() {
         val vehicle = vehicleService.addVehicle(name = "enhetsløs", fuelType = FuelType.BENSIN)
         transaction { vehicle.odometerUnit = null }
-        vehicle.addFuel(11000, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.now().minusDays(2))
-        vehicle.addFuel(11100, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.now().minusDays(1))
+        transaction {
+            vehicle.addFuel(11000, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.now().minusDays(2))
+            vehicle.addFuel(11100, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.now().minusDays(1))
+        }
         startTrip("enhetsløs", 11100)
 
         processMessagaAndAssertReply(
