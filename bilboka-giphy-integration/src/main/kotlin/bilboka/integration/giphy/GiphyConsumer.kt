@@ -21,8 +21,8 @@ class GiphyConsumer(
 
     fun isConfigured(): Boolean = properties.apiKey.isNotBlank()
 
-    /** URL til en tilfeldig gif, eller null om Giphy ikke fant noen. */
-    fun randomGifUrl(): String? {
+    /** En tilfeldig gif, eller null om Giphy ikke fant noen. */
+    fun randomGif(): Gif? {
         val url = properties.randomUrl.toHttpUrl().newBuilder()
             .addQueryParameter("api_key", properties.apiKey)
             .addQueryParameter("rating", properties.rating)
@@ -32,19 +32,32 @@ class GiphyConsumer(
             if (!response.isSuccessful) {
                 throw GiphyFeiletException("Feilrespons fra Giphy (${response.code})")
             }
-            return gifUrlFrom(mapper.readTree(response.body.string()))
+            return gifFrom(mapper.readTree(response.body.string()))
                 .also { if (it == null) logger.warn("Fikk ingen gif fra Giphy") }
         }
     }
 
     /** Uten treff er "data" en tom liste i stedet for et objekt. Den nedskalerte versjonen er under 2 MB. */
-    private fun gifUrlFrom(body: JsonNode): String? {
-        val images = body.path("data").path("images")
-        return sequenceOf("downsized", "original")
-            .map { images.path(it).path("url") }
-            .firstOrNull { it.isString && it.asString().isNotBlank() }
-            ?.asString()
+    private fun gifFrom(body: JsonNode): Gif? {
+        val data = body.path("data")
+        val images = data.path("images")
+        val url = firstText(images.path("downsized").path("url"), images.path("original").path("url"))
+            ?: return null
+        return Gif(
+            url = url,
+            username = firstText(data.path("username"), data.path("user").path("username")),
+            source = firstText(data.path("source_tld")),
+        )
     }
+
+    private fun firstText(vararg nodes: JsonNode): String? =
+        nodes.firstOrNull { it.isString && it.asString().isNotBlank() }?.asString()
 }
+
+/**
+ * @property username Giphy-brukeren som la ut gif-en, om den er kjent.
+ * @property source domenet gif-en opprinnelig kom fra, f.eks. "www.reddit.com", om det er kjent.
+ */
+data class Gif(val url: String, val username: String?, val source: String?)
 
 class GiphyFeiletException(message: String) : RuntimeException(message)

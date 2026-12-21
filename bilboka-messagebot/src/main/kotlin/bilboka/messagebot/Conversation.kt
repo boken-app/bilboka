@@ -60,22 +60,21 @@ internal class Conversation(
     }
 
     /**
-     * Bilde-URL-en hentes først når svarene sendes, så oppslaget ikke skjer i transaksjonen.
+     * Bildet hentes først når svarene sendes, så oppslaget ikke skjer i transaksjonen.
      * Finnes det ikke noe bilde, eller oppslaget feiler, sendes [fallbackMessage] i stedet.
-     * En [caption] sendes som egen melding etter bildet, bare om bildet ble sendt.
      */
-    fun sendImage(fallbackMessage: String, caption: String? = null, findImageUrl: () -> String?) {
+    fun sendImage(fallbackMessage: String, findImage: () -> ImageReply?) {
         pendingReplies.add {
-            val url = try {
-                findImageUrl()
+            val image = try {
+                findImage()
             } catch (e: Exception) {
                 logger.warn("Klarte ikke å finne bilde å sende", e)
                 null
             }
-            if (url != null) {
-                logger.debug("[meldingslogg] Sender bilde $url")
-                botMessenger.sendImage(url, senderID)
-                caption?.let { botMessenger.sendMessage(it, senderID) }
+            if (image != null) {
+                logger.debug("[meldingslogg] Sender bilde ${image.url}")
+                botMessenger.sendImage(image.url, senderID)
+                image.caption?.let { botMessenger.sendMessage(it, senderID) }
             } else {
                 botMessenger.sendMessage(fallbackMessage, senderID)
             }
@@ -183,6 +182,9 @@ internal class Conversation(
         private fun identifier(message: String, sender: String) = "$sender:$message"
     }
 }
+
+/** Et bilde å sende, med en eventuell [caption] som sendes som egen melding etter det. */
+internal data class ImageReply(val url: String, val caption: String? = null)
 
 internal data class UndoableEvent<T : Any>(val action: Undoable<T>, val item: T)
 

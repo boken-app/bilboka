@@ -35,7 +35,7 @@ internal class GiphyConsumerTest {
     }
 
     @Test
-    fun randomGifUrl_sendsKeyAndRating_returnsDownsizedUrl() {
+    fun randomGif_sendsKeyAndRating_returnsDownsizedUrl() {
         mockBackEnd.enqueue(
             jsonResponse(
                 """{"data": {"id": "abc", "images": {
@@ -45,7 +45,7 @@ internal class GiphyConsumerTest {
             )
         )
 
-        val url = giphyConsumer.randomGifUrl()
+        val url = giphyConsumer.randomGif()?.url
 
         val request = mockBackEnd.takeRequest()
         assertThat(request.method).isEqualTo("GET")
@@ -55,26 +55,53 @@ internal class GiphyConsumerTest {
     }
 
     @Test
-    fun randomGifUrl_withoutDownsized_returnsOriginalUrl() {
+    fun randomGif_withUploader_returnsUsernameAndSource() {
+        mockBackEnd.enqueue(
+            jsonResponse(
+                """{"data": {"username": "bilfan", "source_tld": "www.reddit.com",
+                    "images": {"original": {"url": "https://giphy.test/original.gif"}}}}"""
+            )
+        )
+
+        assertThat(giphyConsumer.randomGif())
+            .isEqualTo(Gif("https://giphy.test/original.gif", username = "bilfan", source = "www.reddit.com"))
+    }
+
+    @Test
+    fun randomGif_blankUploaderAndSource_areNull() {
+        mockBackEnd.enqueue(
+            jsonResponse(
+                """{"data": {"username": "", "source_tld": "",
+                    "images": {"original": {"url": "https://giphy.test/original.gif"}}}}"""
+            )
+        )
+
+        val gif = giphyConsumer.randomGif()
+        assertThat(gif?.username).isNull()
+        assertThat(gif?.source).isNull()
+    }
+
+    @Test
+    fun randomGif_withoutDownsized_returnsOriginalUrl() {
         mockBackEnd.enqueue(
             jsonResponse("""{"data": {"images": {"original": {"url": "https://giphy.test/original.gif"}}}}""")
         )
 
-        assertThat(giphyConsumer.randomGifUrl()).isEqualTo("https://giphy.test/original.gif")
+        assertThat(giphyConsumer.randomGif()?.url).isEqualTo("https://giphy.test/original.gif")
     }
 
     @Test
-    fun randomGifUrl_noHits_returnsNull() {
+    fun randomGif_noHits_returnsNull() {
         mockBackEnd.enqueue(jsonResponse("""{"data": [], "meta": {"status": 200}}"""))
 
-        assertThat(giphyConsumer.randomGifUrl()).isNull()
+        assertThat(giphyConsumer.randomGif()?.url).isNull()
     }
 
     @Test
-    fun randomGifUrl_errorResponse_throws() {
+    fun randomGif_errorResponse_throws() {
         mockBackEnd.enqueue(MockResponse().setResponseCode(403))
 
-        assertThatThrownBy { giphyConsumer.randomGifUrl() }.isInstanceOf(GiphyFeiletException::class.java)
+        assertThatThrownBy { giphyConsumer.randomGif() }.isInstanceOf(GiphyFeiletException::class.java)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package bilboka.messagebot
 
+import bilboka.integration.giphy.Gif
 import io.mockk.every
 import io.mockk.verify
 import io.mockk.verifyOrder
@@ -10,20 +11,20 @@ class RandomGifTest : AbstractMessageBotTest() {
     @Test
     fun randomGif_unregisteredUser_sendsGifWithAttribution() {
         every { giphyConsumer.isConfigured() } returns true
-        every { giphyConsumer.randomGifUrl() } returns "https://giphy.test/gif.gif"
+        every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = "bilfan", source = "www.reddit.com")
 
         messagebot.processMessage("random gif", unregisteredSenderID)
 
         verifyOrder {
             botMessenger.sendImage("https://giphy.test/gif.gif", unregisteredSenderID)
-            botMessenger.sendMessage("Powered by GIPHY", unregisteredSenderID)
+            botMessenger.sendMessage("Powered by GIPHY · av @bilfan", unregisteredSenderID)
         }
     }
 
     @Test
     fun randomGif_registeredUser_sendsGifWithoutAttribution() {
         every { giphyConsumer.isConfigured() } returns true
-        every { giphyConsumer.randomGifUrl() } returns "https://giphy.test/gif.gif"
+        every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = "bilfan", source = "www.reddit.com")
 
         messagebot.processMessage("random gif", registeredSenderID)
 
@@ -34,18 +35,18 @@ class RandomGifTest : AbstractMessageBotTest() {
     @Test
     fun randomGif_unregisteredUserNoGifFound_sendsOnlyFallback() {
         every { giphyConsumer.isConfigured() } returns true
-        every { giphyConsumer.randomGifUrl() } returns null
+        every { giphyConsumer.randomGif() } returns null
 
         messagebot.processMessage("random gif", unregisteredSenderID)
 
         verify { botMessenger.sendMessage("Fant ingen gif 😐", unregisteredSenderID) }
-        verify(exactly = 0) { botMessenger.sendMessage("Powered by GIPHY", any()) }
+        verify(exactly = 0) { botMessenger.sendMessage(match { it.startsWith("Powered by GIPHY") }, any()) }
     }
 
     @Test
     fun randomGif_noGifFound_sendsMessage() {
         every { giphyConsumer.isConfigured() } returns true
-        every { giphyConsumer.randomGifUrl() } returns null
+        every { giphyConsumer.randomGif() } returns null
 
         messagebot.processMessage("random gif", registeredSenderID)
 
@@ -56,7 +57,7 @@ class RandomGifTest : AbstractMessageBotTest() {
     @Test
     fun randomGif_giphyFails_sendsMessage() {
         every { giphyConsumer.isConfigured() } returns true
-        every { giphyConsumer.randomGifUrl() } throws RuntimeException("Giphy er nede")
+        every { giphyConsumer.randomGif() } throws RuntimeException("Giphy er nede")
 
         messagebot.processMessage("random gif", registeredSenderID)
 
@@ -70,6 +71,26 @@ class RandomGifTest : AbstractMessageBotTest() {
         messagebot.processMessage("random gif", registeredSenderID)
 
         verifySentMessage("Gif-er er ikke satt opp her 🤷")
-        verify(exactly = 0) { giphyConsumer.randomGifUrl() }
+        verify(exactly = 0) { giphyConsumer.randomGif() }
+    }
+
+    @Test
+    fun randomGif_unknownUploader_creditsSource() {
+        every { giphyConsumer.isConfigured() } returns true
+        every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = null, source = "www.reddit.com")
+
+        messagebot.processMessage("random gif", unregisteredSenderID)
+
+        verify { botMessenger.sendMessage("Powered by GIPHY · fra www.reddit.com", unregisteredSenderID) }
+    }
+
+    @Test
+    fun randomGif_unknownUploaderAndSource_onlyPoweredBy() {
+        every { giphyConsumer.isConfigured() } returns true
+        every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = null, source = null)
+
+        messagebot.processMessage("random gif", unregisteredSenderID)
+
+        verify { botMessenger.sendMessage("Powered by GIPHY", unregisteredSenderID) }
     }
 }
