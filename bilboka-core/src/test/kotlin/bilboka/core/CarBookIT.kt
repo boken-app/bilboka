@@ -2,6 +2,7 @@ package bilboka.core
 
 import bilboka.core.book.Book
 import bilboka.core.book.BookEntryChronologyException
+import bilboka.core.book.DuplicateBookEntryException
 import bilboka.core.book.MaintenanceItemMissingException
 import bilboka.core.book.OdometerShouldNotBeDecreasingException
 import bilboka.core.book.OdometerWayTooLargeException
@@ -335,6 +336,79 @@ class CarBookIT : H2Test() {
         book.deleteEntry(entry.id.value)
 
         assertThat(book.getLastFuelEntry("XC70")).isNull()
+    }
+
+    @Nested
+    inner class Chronology {
+        private val now = LocalDateTime.now()
+
+        @BeforeEach
+        fun addNeighbours() {
+            vehicle.addTestEntry(odometer = 10000, dateTime = now.minusDays(20))
+            vehicle.addTestEntry(odometer = 12000, dateTime = now.minusDays(10))
+        }
+
+        @Test
+        fun historicMaintenanceBetweenNeighbours_succeeds() {
+            assertDoesNotThrow {
+                book.addMaintenance(vehicle, "OLJE", 11000, dateTime = now.minusDays(15), source = "test", createIfMissing = true)
+            }
+        }
+
+        @Test
+        fun historicMaintenanceAfterLaterEntry_fails() {
+            assertThrows<BookEntryChronologyException> {
+                book.addMaintenance(vehicle, "OLJE", 12500, dateTime = now.minusDays(15), source = "test", createIfMissing = true)
+            }
+        }
+
+        @Test
+        fun historicMaintenanceBeforeEarlierEntry_fails() {
+            assertThrows<BookEntryChronologyException> {
+                book.addMaintenance(vehicle, "OLJE", 9000, dateTime = now.minusDays(15), source = "test", createIfMissing = true)
+            }
+        }
+
+        @Test
+        fun historicFuelAfterLaterEntry_fails() {
+            assertThrows<BookEntryChronologyException> {
+                book.addFuelForVehicle(vehicle, now.minusDays(15), 12500, 20.0, 400.0, source = "test")
+            }
+        }
+
+        @Test
+        fun commentContradictingNeighbours_fails() {
+            assertThrows<BookEntryChronologyException> {
+                book.addComment(vehicle, "hei", 9000, source = "test", dateTime = now.minusDays(15))
+            }
+        }
+
+        @Test
+        fun onlyOdometerOrOnlyDate_isNotChecked() {
+            assertDoesNotThrow {
+                book.addMaintenance(vehicle, "OLJE", 5000, dateTime = null, source = "test", createIfMissing = true)
+                book.addComment(vehicle, "hei", null, source = "test", dateTime = now.minusDays(15))
+            }
+        }
+
+        @Test
+        fun sameTimeAsPrevious_succeeds() {
+            assertDoesNotThrow {
+                book.addFuelForVehicle(vehicle, now.minusDays(10), 12050, 20.0, 400.0, source = "test")
+            }
+        }
+
+        @Test
+        fun maintenanceOnSameItemAndOdometer_isDuplicate() {
+            book.addMaintenance(vehicle, "OLJE", 11000, dateTime = now.minusDays(15), source = "test", createIfMissing = true)
+
+            assertThrows<DuplicateBookEntryException> {
+                book.addMaintenance(vehicle, "olje", 11000, dateTime = now.minusDays(14), source = "test")
+            }
+            assertDoesNotThrow {
+                book.addMaintenance(vehicle, "FILTER", 11000, dateTime = now.minusDays(14), source = "test", createIfMissing = true)
+            }
+        }
     }
 
     @Nested

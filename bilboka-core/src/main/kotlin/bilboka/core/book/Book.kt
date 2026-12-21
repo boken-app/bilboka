@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.Year
-import kotlin.math.sign
 
 @Component
 class Book(
@@ -99,7 +98,8 @@ class Book(
         isFull: Boolean = false
     ): BookEntry {
         return transaction {
-            validateFuelEntry(vehicle, dateTime, odoReading, amount, costNOK)
+            vehicle.bookEntries.toList().checkFuelDuplicate(odoReading, amount, costNOK)
+            validateFuelValues(amount, costNOK)
             newEntry(vehicle, EntryType.FUEL, dateTime, odoReading, enteredBy, source) {
                 this.amount = amount
                 this.costNOK = costNOK
@@ -124,6 +124,7 @@ class Book(
             val itemEntity = MaintenanceItems.getItem(maintenanceItem)
                 ?: if (createIfMissing) MaintenanceItem.new { item = maintenanceItem }
                 else throw MaintenanceItemMissingException(maintenanceItem)
+            vehicle.bookEntries.toList().checkMaintenanceDuplicate(itemEntity, odoReading)
             newEntry(vehicle, EntryType.MAINTENANCE, dateTime, odoReading, enteredBy, source) {
                 this.maintenanceItem = itemEntity
                 this.comment = comment
@@ -159,6 +160,7 @@ class Book(
         from: String,
         init: BookEntry.() -> Unit = {}
     ): BookEntry {
+        forVehicle.bookEntries.toList().validateNewEntry(at, odoReading)
         return BookEntry.new {
             vehicle = forVehicle
             type = entryType
@@ -168,21 +170,6 @@ class Book(
             source = from
             init()
         }
-    }
-
-    private fun validateFuelEntry( // TODO mye av dette bør være generisk validering på alle entries
-        vehicle: Vehicle,
-        dateTime: LocalDateTime?,
-        odoReading: Int?,
-        amount: Double?,
-        costNOK: Double?
-    ) {
-        vehicle.lastEntry(EntryType.FUEL)?.checkIfDuplicate(odoReading, amount, costNOK)
-        odoReading?.validateAsOdometer()
-        amount?.validateAsAmount()
-        costNOK?.validateAsCost()
-        amount?.let { costNOK?.div(it) }?.validateAsPricePerLiter()
-        vehicle.lastEntry()?.checkChronologyAgainst(dateTime, odoReading)
     }
 
     fun setIsFullTank(vehicleName: String, odoReading: Int): BookEntry? {
@@ -216,7 +203,6 @@ class Book(
 
     fun noteTripStart(trip: Trip): BookEntry {
         return transaction {
-            trip.vehicle.bookEntries.validateChronologyOf(trip.dateTimeStart, trip.odometerStart)
             newEntry(trip.vehicle, EntryType.EVENT, trip.dateTimeStart, trip.odometerStart, trip.enteredBy, "INTERNAL") {
                 event = EventType.TRIP_START
                 comment = "Startet tur '${trip.tripName}'"
@@ -228,7 +214,6 @@ class Book(
         return transaction {
             val endTime = trip.dateTimeEnd ?: throw BookEntryException("Mangler avslutningstidspunkt for tur")
             val endOdo = trip.odometerEnd ?: throw BookEntryException("Mangler avslutnings-kilometer for tur")
-            trip.vehicle.bookEntries.validateChronologyOf(endTime, endOdo)
             newEntry(trip.vehicle, EntryType.EVENT, endTime, endOdo, endedBy, "INTERNAL") {
                 event = EventType.TRIP_END
                 comment = "Avsluttet tur '${trip.tripName}'"
@@ -255,7 +240,7 @@ class Book(
         source: String
     ): BookEntry {
         return transaction {
-            validateTimeAndOrOdo(vehicle.bookEntries, dateTime, odoReading)
+            requireTimeOrOdo(dateTime, odoReading)
             newEntry(vehicle, EntryType.EVENT, dateTime, odoReading, enteredBy, source) {
                 event = EventType.EU_KONTROLL_OK
             }
@@ -270,18 +255,15 @@ class Book(
         source: String
     ): BookEntry {
         return transaction {
-            validateTimeAndOrOdo(vehicle.bookEntries, dateTime, odoReading)
+            requireTimeOrOdo(dateTime, odoReading)
             newEntry(vehicle, EntryType.EVENT, dateTime, odoReading, enteredBy, source) {
                 event = EventType.SERVICE
             }
         }
     }
 
-    private fun validateTimeAndOrOdo(entries: SizedIterable<BookEntry>, dateTime: LocalDateTime?, odoReading: Int?) {
+    private fun requireTimeOrOdo(dateTime: LocalDateTime?, odoReading: Int?) {
         check(dateTime != null || odoReading != null)
-        if (dateTime != null && odoReading != null) {
-            entries.validateChronologyOf(dateTime, odoReading)
-        }
     }
 
     fun deleteEntry(id: Int) {
@@ -348,58 +330,6 @@ class Book(
 }
 
 private fun BookEntry.isTripEvent() = event == EventType.TRIP_START || event == EventType.TRIP_END
-
-private fun BookEntry.checkIfDuplicate(odoReading: Int?, amount: Double?, costNOK: Double?) {
-    if (this.odometer == odoReading
-        && this.amount == amount
-        && this.costNOK == costNOK
-    ) {
-        throw DuplicateBookEntryException()
-    }
-}
-
-fun Double.validateAsAmount() {
-    if (this > 1000) {
-        throw BookEntryException("Usannsynlig verdi for mengde.")
-    }
-}
-
-fun Double.validateAsCost() {
-    if (this > 10000) {
-        throw BookEntryException("Usannsynlig verdi for kostnad.")
-    }
-}
-
-fun Double.validateAsPricePerLiter() {
-    if (this > 100 || this < 1) {
-        throw BookEntryException("Usannsynlig verdi for pris.")
-    }
-}
-
-fun Int.validateAsOdometer() {
-    if (this > 10000000) {
-        throw BookEntryException("Usannsynlig verdi for kilometerstand.")
-    }
-}
-
-private fun SizedIterable<BookEntry>.validateChronologyOf(
-    dateTime: LocalDateTime,
-    odometer: Int
-) {
-    toList().entryClosestTo(dateTime)
-        ?.checkChronologyAgainst(dateTime, odometer)
-}
-
-private fun BookEntry.checkChronologyAgainst(dateTime: LocalDateTime?, odoReading: Int?) {
-    if (odoReading == null || this.odometer == null) {
-        return
-    }
-    val odoComparison = this.odometer?.compareTo(odoReading)
-    val dateComparison = this.dateTime?.compareTo(dateTime ?: LocalDateTime.now())
-    if (odoComparison != 0 && dateComparison?.sign != odoComparison?.sign) {
-        throw BookEntryChronologyException("Angitt kilometerstand er ikke i kronologisk rekkefølge med tidligere angitt.")
-    }
-}
 
 fun String.toMaintenanceItem(): String {
     return this.normalizeAsMaintenanceItem()
