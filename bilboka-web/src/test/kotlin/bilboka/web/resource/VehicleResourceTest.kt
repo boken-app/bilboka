@@ -1,6 +1,7 @@
 package bilboka.web.resource
 
 import bilboka.core.vehicle.VehicleMissingDataException
+import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.core.vehicle.domain.Vehicles
@@ -13,7 +14,6 @@ import io.mockk.junit5.MockKExtension
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
-import org.jetbrains.exposed.v1.dao.exceptions.EntityNotFoundException
 import org.jetbrains.exposed.v1.jdbc.transactions.TransactionManager
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -102,7 +102,7 @@ class VehicleResourceTest : H2Test() { // TODO burde ikke trenge H2 her.
 
     @Test
     fun `should return 404 when vehicle does not exist`() {
-        every { vehicleService.getVehicleById(1) } throws EntityNotFoundException(EntityID(1, Vehicles), Vehicle)
+        every { vehicleService.getVehicleById(1) } throws VehicleNotFoundException("Fant ikke bil med id 1", "1")
         mockMvc.perform(get("/vehicles/1"))
             .andExpect(status().isNotFound)
     }

@@ -5,10 +5,10 @@ import bilboka.client.BookEntryDto
 import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.sort
 import bilboka.core.fuelestimation.ConsumptionEstimator
+import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.web.converter.EntryConverter.toDto
-import org.jetbrains.exposed.v1.dao.exceptions.EntityNotFoundException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
@@ -44,7 +44,7 @@ class DataPointsResource(
                     ResponseEntity.ok(datapoints)
                 }
             }
-        } catch (e: EntityNotFoundException) {
+        } catch (e: VehicleNotFoundException) {
             ResponseEntity.notFound().build()
         }
     }

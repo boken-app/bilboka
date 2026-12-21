@@ -1,5 +1,6 @@
 package bilboka.messagebot
 
+import bilboka.core.book.domain.EntryType
 import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.domain.FuelType
 import io.mockk.every
@@ -20,9 +21,8 @@ class LastEntryGetterTest : AbstractMessageBotTest() {
     fun sendGetLastEntry_repliedWithLastEntry() {
         val time = LocalDateTime.of(LocalDate.of(2020, 1, 1), LocalTime.NOON)
         val vehicle = vehicle(name = "En Testbil", fuelType = FuelType.DIESEL)
-        every { book.getLastFuelEntry(any()) } returns fuelEntry(
-            vehicle = vehicle, dateTime = time, odometer = 1234, amount = 30.0, costNOK = 100.0
-        )
+        val entry = fuelEntry(vehicle = vehicle, dateTime = time, odometer = 1234, amount = 30.0, costNOK = 100.0)
+        every { vehicle.lastEntry(EntryType.FUEL) } returns entry
         every { book.maintenanceItems() } returns emptySet()
         every { vehicleService.getVehicle(any()) } returns vehicle
 
@@ -39,7 +39,8 @@ class LastEntryGetterTest : AbstractMessageBotTest() {
     @Test
     @Disabled // Disse testene er ganske ubrukelige
     fun sendGetLastEntryWhenNoEntries_repliesSomethingUseful() {
-        every { book.getLastFuelEntry(any()) } returns null
+        val vehicle = mockVehicle("testbil")
+        every { vehicle.lastEntry(EntryType.FUEL) } returns null
 
         messagebot.processMessage("Siste testbil", registeredSenderID)
 
@@ -53,7 +54,7 @@ class LastEntryGetterTest : AbstractMessageBotTest() {
 
     @Test
     fun sendGetLastEntryWhenCarNotFound_repliesSomethingUseful() {
-        every { book.getLastFuelEntry(any()) } throws VehicleNotFoundException("Ops", "bil")
+        every { vehicleService.findVehicle(any()) } throws VehicleNotFoundException("Ops", "bil")
 
         messagebot.processMessage("Siste testbil", registeredSenderID)
 

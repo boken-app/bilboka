@@ -41,7 +41,7 @@ internal class FuelEntryAdder(
 
     private fun handleFullTankReply(conversation: Conversation, state: State, message: String) {
         if (message.lowercase().trim() == "ja") {
-            book.setIsFullTank(state.vehicle.content as String, state.odometer.content as Int)
+            book.setIsFullTank(vehicleService.getVehicle(state.vehicle.content as String), state.odometer.content as Int)
                 ?.apply {
                     conversation.keepUndoable()
                     conversation.sendReply("Full tank registrert ved $odometer")
@@ -121,9 +121,10 @@ internal class FuelEntryAdder(
         enteredBy: User,
         source: String
     ): BookEntry {
+        val vehicle = vehicleService.getVehicle(vehicleName)
         return try {
-            book.appendFuelEntry(
-                vehicleName = vehicleName,
+            book.appendFuel(
+                vehicle = vehicle,
                 enteredBy = enteredBy,
                 odoReading = odoReading,
                 amount = amount,
@@ -136,8 +137,8 @@ internal class FuelEntryAdder(
             val lastOdoString = tooSmall.lastOdometer.toString()
             if (lastOdoString.length >= 6) {
                 try {
-                    book.appendFuelEntry(
-                        vehicleName = vehicleName,
+                    book.appendFuel(
+                        vehicle = vehicle,
                         enteredBy = enteredBy,
                         odoReading = odoReading?.appendFirstDigitFrom(lastOdoString),
                         amount = amount,

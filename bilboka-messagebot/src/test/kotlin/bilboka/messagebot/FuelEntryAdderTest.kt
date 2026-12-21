@@ -3,6 +3,7 @@ package bilboka.messagebot
 import bilboka.core.book.OdometerShouldNotBeDecreasingException
 import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.domain.FuelType
+import bilboka.core.vehicle.domain.Vehicle
 import io.mockk.Called
 import io.mockk.every
 import io.mockk.verify
@@ -12,13 +13,13 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
 
     @Test
     fun sendAddFuelRequest_callsAddFuelExecutor() {
-        mockVehicle("testbil")
+        val testVehicle = mockVehicle("testbil")
         testAddFuelRequest(
             message = "Drivstoff testbil 34567 30l 300kr",
         )
         verify {
-            book.appendFuelEntry(
-                vehicleName = "testbil",
+            book.appendFuel(
+                vehicle = testVehicle,
                 enteredBy = registeredUser,
                 dateTime = any(),
                 odoReading = 34567,
@@ -32,13 +33,13 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
 
     @Test
     fun sendAddFuelRequestDifferentCase_callsAddFuelExecutor() {
-        mockVehicle("testbil")
+        val testVehicle = mockVehicle("testbil")
         testAddFuelRequest(
             message = "fylt testbil 55556 30.2 L 302.0 Kr",
         )
         verify {
-            book.appendFuelEntry(
-                vehicleName = "testbil",
+            book.appendFuel(
+                vehicle = testVehicle,
                 enteredBy = registeredUser,
                 dateTime = any(),
                 odoReading = 55556,
@@ -52,13 +53,13 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
 
     @Test
     fun sendAddFuelRequestDifferentOrder_callsAddFuelExecutor() {
-        mockVehicle("testbil")
+        val testVehicle = mockVehicle("testbil")
         testAddFuelRequest(
             message = "fylt testbil 55556 302.0 Kr 30.2 L",
         )
         verify {
-            book.appendFuelEntry(
-                vehicleName = "testbil",
+            book.appendFuel(
+                vehicle = testVehicle,
                 enteredBy = registeredUser,
                 dateTime = any(),
                 odoReading = 55556,
@@ -72,13 +73,13 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
 
     @Test
     fun sendAddFuelRequestDifferentCaseWithComma_callsAddFuelExecutor() {
-        mockVehicle("XC 70")
+        val testVehicle = mockVehicle("XC 70")
         testAddFuelRequest(
             message = "Hei drivstoff XC 70 1234 km 30,44 l 608,80 kr.. :D",
         )
         verify {
-            book.appendFuelEntry(
-                vehicleName = "XC 70",
+            book.appendFuel(
+                vehicle = testVehicle,
                 enteredBy = registeredUser,
                 dateTime = any(),
                 odoReading = 1234,
@@ -103,8 +104,8 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
     @Test
     fun sendAddFuelRequestForUnknownCar_answersCarUnknown() {
         every {
-            book.appendFuelEntry(
-                any<String>(),
+            book.appendFuel(
+                any<Vehicle>(),
                 any(),
                 any(),
                 any(),
@@ -123,7 +124,7 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
 
     @Test
     fun sendAddFuelRequest_asksIfFullTank() {
-        mockVehicle("testbil")
+        val testVehicle = mockVehicle("testbil")
         testAddFuelRequest(
             message = "Drivstoff testbil 34567 30l 300kr",
         )
@@ -138,16 +139,16 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
         messagebot.processMessage("Ja", registeredSenderID)
 
         verify {
-            book.setIsFullTank("testbil", 34567)
+            book.setIsFullTank(testVehicle, 34567)
         }
     }
 
     @Test
     fun sendAddFuelRequestWithShortOdo_willTryAgainWithExtraDigit() {
-        mockVehicle("testbil")
+        val testVehicle = mockVehicle("testbil")
 
         every {
-            book.appendFuelEntry(
+            book.appendFuel(
                 any(),
                 any(),
                 odoReading = 34567,
@@ -158,7 +159,7 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
             )
         } throws OdometerShouldNotBeDecreasingException("Hei", 234500)
 
-        every { book.appendFuelEntry(any(), any(), odoReading = 234567, any(), any(), any(), any()) } returns fuelEntry(
+        every { book.appendFuel(any(), any(), odoReading = 234567, any(), any(), any(), any()) } returns fuelEntry(
             vehicle = vehicle("Testbil", fuelType = FuelType.BENSIN),
             odometer = 234567,
             costNOK = 123.3,
@@ -168,8 +169,8 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
         messagebot.processMessage("Drivstoff testbil 34567 30l 300kr", registeredSenderID)
 
         verify {
-            book.appendFuelEntry(
-                vehicleName = "testbil",
+            book.appendFuel(
+                vehicle = testVehicle,
                 enteredBy = registeredUser,
                 dateTime = any(),
                 odoReading = 234567,
@@ -183,7 +184,7 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
     }
 
     private fun testAddFuelRequest(message: String) {
-        every { book.appendFuelEntry(any(), any(), any(), any(), any(), any(), any()) } returns fuelEntry(
+        every { book.appendFuel(any(), any(), any(), any(), any(), any(), any()) } returns fuelEntry(
             vehicle = vehicle("Testbil", fuelType = FuelType.BENSIN),
             odometer = 34567,
             costNOK = 123.3,

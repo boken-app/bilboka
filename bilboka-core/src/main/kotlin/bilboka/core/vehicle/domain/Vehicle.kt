@@ -1,9 +1,7 @@
 package bilboka.core.vehicle.domain
 
-import bilboka.core.book.MaintenanceItemMissingException
 import bilboka.core.book.domain.*
 import bilboka.core.fuelestimation.*
-import bilboka.core.user.domain.User
 import org.jetbrains.exposed.v1.core.dao.id.EntityID
 import org.jetbrains.exposed.v1.core.dao.id.IntIdTable
 import org.jetbrains.exposed.v1.dao.IntEntity
@@ -39,65 +37,18 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     val bookEntries by BookEntry referrersOn BookEntries.vehicle
     val creationTimestamp by Vehicles.creationTimestamp
 
+    /** Navnet, med registreringsnummer i parentes hvis det er kjent. */
+    fun displayName(): String {
+        return name + (tegnkombinasjonVisning?.let { " ($it)" } ?: "")
+    }
+
     fun tegnkombinasjonNormalisert(): String? {
         return tegnkombinasjonVisning?.normaliserTegnkombinasjon()
     }
 
-    fun addFuel(
-        odometer: Int?,
-        amount: Double?,
-        costNOK: Double?,
-        isFull: Boolean = false,
-        enteredBy: User? = null,
-        source: String,
-        dateTime: LocalDateTime? = LocalDateTime.now()
-    ): BookEntry {
-        val thisVehicle = this
-        return BookEntry.new {
-            this.dateTime = dateTime
-            this.type = EntryType.FUEL
-            this.enteredBy = enteredBy
-            this.odometer = odometer
-            this.vehicle = thisVehicle
-            this.amount = amount
-            this.costNOK = costNOK
-            this.isFullTank = isFull
-            this.source = source
-        }
-    }
-
-    fun enterMaintenance(
-        maintenanceItem: String,
-        odometer: Int?,
-        amount: Double? = null,
-        costNOK: Double? = null,
-        comment: String? = null,
-        enteredBy: User? = null,
-        source: String,
-        dateTime: LocalDateTime? = LocalDateTime.now(),
-        createIfMissing: Boolean = false
-    ): BookEntry {
-        val thisVehicle = this
-        val maintenanceEntity = MaintenanceItems.getItem(maintenanceItem).let {
-            if (it == null && createIfMissing) MaintenanceItem.new { item = maintenanceItem } else it
-        } ?: throw MaintenanceItemMissingException(maintenanceItem)
-        return BookEntry.new {
-            this.dateTime = dateTime
-            this.maintenanceItem = maintenanceEntity
-            this.comment = comment
-            this.type = EntryType.MAINTENANCE
-            this.enteredBy = enteredBy
-            this.odometer = odometer
-            this.vehicle = thisVehicle
-            this.amount = amount
-            this.costNOK = costNOK
-            this.source = source
-        }
-    }
-
     fun lastEntry(): BookEntry? {
         return datedEntries()
-            .maxByOrNull { it.dateTime!! }
+            .maxWithOrNull(byTimeThenOdometer)
     }
 
     fun lastOdometer(): Int? {
@@ -107,7 +58,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     fun lastOdometerEntry(): BookEntry? {
         return datedEntries()
             .filter { it.odometer != null }
-            .maxByOrNull { it.dateTime!! }
+            .maxWithOrNull(byTimeThenOdometer)
     }
 
     fun lastPKK(): BookEntry? {
@@ -122,7 +73,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
         return datedEntries()
             .filter { it.type == type }
             .run { extraFilter?.let { filter(it) } ?: this }
-            .maxByOrNull { it.dateTime!! }
+            .maxWithOrNull(byTimeThenOdometer)
     }
 
     fun lastMaintenance(maintenanceItem: String): BookEntry? {
@@ -130,7 +81,7 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
             .filter { it.type == EntryType.MAINTENANCE }
             .filter { it.maintenanceItem == MaintenanceItems.getItem(maintenanceItem) }
 
-        val lastWithDate = maintenanceOfRightType.filter { it.dateTime != null }.maxByOrNull { it.dateTime!! }
+        val lastWithDate = maintenanceOfRightType.filter { it.dateTime != null }.maxWithOrNull(byTimeThenOdometer)
         val lastWithOdo = maintenanceOfRightType.filter { it.odometer != null }.maxByOrNull { it.odometer!! }
         return lastWithDate?.let {
             if (it.odometer != null && it.odometer!! < (lastWithOdo?.odometer ?: 0)) lastWithOdo else it
@@ -188,28 +139,10 @@ class Vehicle(id: EntityID<Int>) : IntEntity(id) {
     fun hasTegnkombinasjon(tegnkombinasjon: String): Boolean {
         return tegnkombinasjon.normaliserTegnkombinasjon() == tegnkombinasjonNormalisert()
     }
-
-    fun enterComment(
-        comment: String,
-        odometer: Int? = null,
-        costNOK: Double? = null,
-        enteredBy: User? = null,
-        source: String,
-        dateTime: LocalDateTime? = LocalDateTime.now(),
-    ): BookEntry {
-        val thisVehicle = this
-        return BookEntry.new {
-            this.dateTime = dateTime
-            this.comment = comment
-            this.type = EntryType.BASIC
-            this.enteredBy = enteredBy
-            this.odometer = odometer
-            this.vehicle = thisVehicle
-            this.costNOK = costNOK
-            this.source = source
-        }
-    }
 }
+
+/** Ved likt tidspunkt regnes oppføringen med høyest kilometerstand som den siste. */
+private val byTimeThenOdometer = compareBy<BookEntry>({ it.dateTime }, { it.odometer })
 
 fun String.normaliserTegnkombinasjon(): String {
     return this.uppercase().replace(" ", "").replace("-", "")

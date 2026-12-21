@@ -8,6 +8,7 @@ import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EventType
 import bilboka.core.book.entryClosestTo
 import bilboka.core.vehicle.VehicleMissingDataException
+import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
 import bilboka.integration.autosys.consumer.KjoretoydataFeiletException
@@ -15,7 +16,6 @@ import bilboka.integration.autosys.consumer.KjoretoydataIngenTreffException
 import bilboka.integration.autosys.dto.Kjoretoydata
 import bilboka.integration.autosys.dto.hasBevaringsverdig
 import bilboka.web.converter.EntryConverter.toDto
-import org.jetbrains.exposed.v1.dao.exceptions.EntityNotFoundException
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.slf4j.LoggerFactory
 import org.springframework.http.ResponseEntity
@@ -55,7 +55,7 @@ class VehicleResource(
             }.let { ResponseEntity.ok(it) }
         } catch (e: NumberFormatException) {
             ResponseEntity.badRequest().build()
-        } catch (e: EntityNotFoundException) {
+        } catch (e: VehicleNotFoundException) {
             ResponseEntity.notFound().build()
         }
     }

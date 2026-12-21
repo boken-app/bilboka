@@ -1,6 +1,6 @@
 package bilboka.messagebot
 
-import bilboka.core.TripService
+import bilboka.core.trips.TripService
 import bilboka.core.book.Book
 import bilboka.core.book.domain.BookEntries
 import bilboka.core.book.domain.BookEntry
@@ -9,6 +9,7 @@ import bilboka.core.user.UserAlreadyRegisteredException
 import bilboka.core.user.UserService
 import bilboka.core.user.domain.User
 import bilboka.core.vehicle.VehicleNotFoundException
+import bilboka.core.vehicle.PKKService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.FuelType
 import bilboka.core.vehicle.domain.OdometerUnit
@@ -46,6 +47,9 @@ abstract class AbstractMessageBotTest {
 
     @MockK
     lateinit var tripService: TripService
+
+    @MockK
+    lateinit var pkkService: PKKService
 
     @InjectMockKs
     lateinit var messagebot: MessageBot

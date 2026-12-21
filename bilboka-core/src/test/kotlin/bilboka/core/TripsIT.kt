@@ -3,6 +3,7 @@ package bilboka.core
 import bilboka.core.book.Book
 import bilboka.core.book.domain.EventType
 import bilboka.core.report.ReportGenerator
+import bilboka.core.trips.TripService
 import bilboka.core.trips.TripSummary
 import bilboka.core.trips.domain.Trip
 import bilboka.core.vehicle.VehicleService
@@ -130,7 +131,7 @@ class TripsIT : H2Test() {
     }
 
     private fun addFullTank(odo: Int, day: Int) {
-        transaction { vehicle.addFuel(odo, 8.0, 160.0, isFull = true, source = "test", dateTime = LocalDateTime.of(2023, 7, day, 12, 0)) }
+        book.addFuel(vehicle, LocalDateTime.of(2023, 7, day, 12, 0), odo, 8.0, 160.0, isFull = true, source = "test")
     }
 
     private fun addTrip(vehicle: Vehicle, name: String, odo: Int, start: LocalDateTime) {

@@ -2,7 +2,6 @@ package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
 import bilboka.core.book.domain.normalizeAsMaintenanceItem
-import bilboka.core.book.toMaintenanceItem
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
@@ -131,9 +130,10 @@ internal class MaintenanceAdder(
     }
 
     private fun State.completeMaintenance(conversation: Conversation) {
-        vehicleService.getVehicleById(vehicle.content as Int).enterMaintenance(
+        book.addMaintenance(
+            vehicle = vehicleService.getVehicleById(vehicle.content as Int),
             maintenanceItem = maintenanceItem.content as String,
-            odometer = odometer.content as Int?,
+            odoReading = odometer.content as Int?,
             comment = comment.content as String?,
             enteredBy = conversation.withWhom(),
             source = conversation.getSource()
@@ -146,8 +146,9 @@ internal class MaintenanceAdder(
     }
 
     private fun State.completeAsComment(conversation: Conversation, comment: String) {
-        vehicleService.getVehicleById(vehicle.content as Int).enterComment(
-            odometer = odometer.content as Int?,
+        book.addComment(
+            vehicle = vehicleService.getVehicleById(vehicle.content as Int),
+            odoReading = odometer.content as Int?,
             comment = comment,
             enteredBy = conversation.withWhom(),
             source = conversation.getSource()
@@ -164,7 +165,7 @@ internal class MaintenanceAdder(
         input: String,
     ): String? {
         return book.maintenanceItems().firstOrNull { item ->
-            item == input.toMaintenanceItem()
+            item == input.normalizeAsMaintenanceItem()
         }
     }
 

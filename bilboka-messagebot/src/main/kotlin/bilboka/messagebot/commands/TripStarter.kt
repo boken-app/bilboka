@@ -1,6 +1,6 @@
 package bilboka.messagebot.commands
 
-import bilboka.core.TripService
+import bilboka.core.trips.TripService
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation

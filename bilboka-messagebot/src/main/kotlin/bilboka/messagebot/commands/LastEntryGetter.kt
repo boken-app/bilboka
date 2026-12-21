@@ -3,7 +3,7 @@ package bilboka.messagebot.commands
 import bilboka.core.book.Book
 import bilboka.core.book.domain.BookEntry
 import bilboka.core.book.domain.EntryType
-import bilboka.core.book.toMaintenanceItem
+import bilboka.core.book.domain.normalizeAsMaintenanceItem
 import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.Vehicle
@@ -40,8 +40,8 @@ internal class LastEntryGetter(
             }
             .apply {
                 extract(maintenanceItemRegex) {
-                    it.takeIf { book.maintenanceItems().contains(it.toMaintenanceItem()) }
-                }?.also { maintenanceItem = it.toMaintenanceItem() }
+                    it.takeIf { book.maintenanceItems().contains(it.normalizeAsMaintenanceItem()) }
+                }?.also { maintenanceItem = it.normalizeAsMaintenanceItem() }
             } // TODO få med service og PKK
 
         vehicle?.apply {

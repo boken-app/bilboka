@@ -15,7 +15,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
     fun updateInfoWhenNothingToDo_repliesUpdated() {
         every { vehicleService.getVehicle(any()) } returns vehicle
         every { vehicleService.getVehicleById(any()) } returns vehicle
-        every { book.refreshPKK(any(), any(), any(), any()) } returns null
+        every { pkkService.refreshPKK(any(), any(), any(), any()) } returns null
 
         messagebot.processMessage("oppdater-eu-fra-autosys testbil", registeredSenderID)
         verifySentMessageContains("Kilometerstand?")
@@ -31,7 +31,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
 
         val oppdatertDato = LocalDateTime.now().minusDays(4)
         val kilometerstand = 123345
-        every { book.refreshPKK(any(), any(), any(), any()) } returns bookEntry {
+        every { pkkService.refreshPKK(any(), any(), any(), any()) } returns bookEntry {
             every { dateTime } returns oppdatertDato
             every { odometer } returns kilometerstand
         }
@@ -45,7 +45,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
         verifySentMessageContains("$kilometerstand km")
 
         verify {
-            book.refreshPKK(vehicle, 123345, registeredUser, messengerSourceID)
+            pkkService.refreshPKK(vehicle, 123345, registeredUser, messengerSourceID)
         }
     }
 
@@ -54,7 +54,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
         every { vehicleService.getVehicle(any()) } returns vehicle
         every { vehicleService.getVehicleById(any()) } returns vehicle
 
-        every { book.refreshPKK(any(), any(), any(), any()) } returns bookEntry()
+        every { pkkService.refreshPKK(any(), any(), any(), any()) } returns bookEntry()
 
         messagebot.processMessage("oppdater-eu-fra-autosys testbil", registeredSenderID)
         verifySentMessageContains("Kilometerstand?")
@@ -63,7 +63,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
         verifySentMessageContains("Oppdatert")
 
         verify {
-            book.refreshPKK(vehicle, null, registeredUser, messengerSourceID)
+            pkkService.refreshPKK(vehicle, null, registeredUser, messengerSourceID)
         }
     }
 
@@ -72,7 +72,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
         every { vehicleService.getVehicle(any()) } returns vehicle
         every { vehicleService.getVehicleById(any()) } returns vehicle
 
-        every { book.refreshPKK(any(), any(), any(), any()) } returns mockk()
+        every { pkkService.refreshPKK(any(), any(), any(), any()) } returns mockk()
 
         messagebot.processMessage("oppdater-eu-fra-autosys testbil", registeredSenderID)
         verifySentMessageContains("Kilometerstand?")
@@ -80,7 +80,7 @@ class PkkUpdaterTest : AbstractMessageBotTest() {
         messagebot.processMessage("heisann", registeredSenderID)
 
         verify {
-            book wasNot Called
+            pkkService wasNot Called
         }
     }
 

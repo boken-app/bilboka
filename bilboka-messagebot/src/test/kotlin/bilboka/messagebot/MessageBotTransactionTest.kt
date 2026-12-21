@@ -72,11 +72,11 @@ internal class MessageBotTransactionTest : AbstractMessageBotTest() {
     }
 
     private fun mockAppendFuel(result: () -> BookEntry) {
-        every { book.appendFuelEntry(any(), any(), any(), any(), any(), any(), any(), any()) } answers { result() }
+        every { book.appendFuel(any(), any(), any(), any(), any(), any(), any(), any()) } answers { result() }
     }
 
     private fun verifyAppendedFuel(times: Int) {
-        verify(exactly = times) { book.appendFuelEntry(any(), any(), any(), any(), any(), any(), any(), any()) }
+        verify(exactly = times) { book.appendFuel(any(), any(), any(), any(), any(), any(), any(), any()) }
     }
 
     private fun failOnCommit() {
