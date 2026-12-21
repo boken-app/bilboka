@@ -26,7 +26,7 @@ class RandomGifTest : AbstractMessageBotTest() {
         every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = "bilfan", source = "www.reddit.com")
 
-        messagebot.processMessage("random gif", registeredSenderID)
+        messagebot.processMessage("gif me", registeredSenderID)
 
         verify { botMessenger.sendImage("https://giphy.test/gif.gif", registeredSenderID) }
         verify(exactly = 0) { botMessenger.sendMessage(any(), registeredSenderID) }

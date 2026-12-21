@@ -41,6 +41,7 @@ class CommandRoutingTest : AbstractMessageBotTest() {
             arguments("hjelp", Helper::class),
             arguments("random gif", RandomGif::class),
             arguments("Random GIF", RandomGif::class),
+            arguments("gif me", RandomGif::class),
             arguments("info xc70", VehicleInfo::class),
             arguments("autosys-data xc70", VehicleInfoAutosys::class),
             arguments("autosys-dekkogfelg xc70", VehicleInfoDekkOgFelg::class),
