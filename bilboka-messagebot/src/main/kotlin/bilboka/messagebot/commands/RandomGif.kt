@@ -15,7 +15,7 @@ internal const val GIPHY_ATTRIBUTION = "Powered by GIPHY"
 internal class RandomGif(private val giphy: GiphyConsumer) : GeneralChatCommand() {
 
     override fun isMatch(message: String): Boolean {
-        return message.trim().lowercase() == "random gif"
+        return message.trim().lowercase() in setOf("random gif", "gif me")
     }
 
     override fun execute(conversation: Conversation, message: String) {
