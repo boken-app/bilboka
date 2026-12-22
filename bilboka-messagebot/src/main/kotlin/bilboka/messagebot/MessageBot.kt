@@ -4,6 +4,7 @@ import bilboka.core.ImpossibleBilbokaActionException
 import bilboka.core.trips.TripService
 import bilboka.core.book.Book
 import bilboka.core.user.UserService
+import bilboka.core.user.domain.User
 import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.PKKService
 import bilboka.core.vehicle.VehicleService
@@ -11,7 +12,6 @@ import bilboka.messagebot.commands.*
 import bilboka.messagebot.commands.common.ChatCommand
 import org.jetbrains.exposed.v1.jdbc.transactions.transaction
 import org.slf4j.LoggerFactory
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Component
 import java.sql.Connection
 
@@ -19,54 +19,43 @@ internal const val FALLBACK_MESSAGE =
     "Forstod ikke helt hva du mente. Prøv igjen eller skriv 'hjelp' om du trenger informasjon."
 
 @Component
-class MessageBot {
+class MessageBot(
+    private val botMessenger: BotMessenger,
+    vehicleService: VehicleService,
+    private val userService: UserService,
+    tripService: TripService,
+    book: Book,
+    pkkService: PKKService,
+) {
 
     private val logger = LoggerFactory.getLogger(javaClass)
+    private val conversations = ConversationBank()
 
-    @Autowired
-    private lateinit var botMessenger: BotMessenger
-
-    @Autowired
-    private lateinit var vehicleService: VehicleService
-
-    @Autowired
-    private lateinit var userService: UserService
-
-    @Autowired
-    private lateinit var tripService: TripService
-
-    @Autowired
-    private lateinit var book: Book
-
-    @Autowired
-    private lateinit var pkkService: PKKService
-
-    private val commandRegistry by lazy {
-        setOf(
-            MaintenanceItems(book, userService),
-            MaintenanceAdder(book, vehicleService, userService),
-            FuelEntryAdder(book, vehicleService, userService),
-            LastEntryGetter(book, vehicleService, userService),
-            FuelPriceStatistics(book, userService),
+    /** Den første kommandoen som matcher en melding, vinner, så rekkefølgen betyr noe. */
+    private val commands: List<ChatCommand> = listOf(
+            MaintenanceItems(book),
+            MaintenanceAdder(book, vehicleService),
+            FuelPriceStatistics(book), // før FuelEntryAdder: "priser diesel"
+            TankEstimate(vehicleService), // før FuelEntryAdder: "tank estimat"
+            FuelEntryAdder(book, vehicleService),
+            ReportGetter(book, vehicleService, tripService), // før LastEntryGetter: "rapport siste år"
+            LastEntryGetter(book, vehicleService),
             SmallTalk(),
             Helper(),
-            VehicleInfo(vehicleService, userService),
-            VehicleInfoAutosys(vehicleService, userService),
-            VehicleInfoDekkOgFelg(vehicleService, userService),
-            VehicleInfoDimensjoner(vehicleService, userService),
-            TankEstimate(vehicleService, userService),
-            ReportGetter(book, vehicleService, tripService, userService),
+            VehicleInfo(vehicleService),
+            VehicleInfoAutosys(vehicleService),
+            VehicleInfoDekkOgFelg(vehicleService),
+            VehicleInfoDimensjoner(vehicleService),
             UserInfo(),
             RegisterUser(userService),
-            UndoLast(userService),
-            TripStarter(vehicleService, tripService, userService),
-            TripInfo(vehicleService, tripService, userService),
-            TripEnder(vehicleService, tripService, userService),
-            PKKChecker(vehicleService, userService),
-            PKKUpdater(vehicleService, pkkService, book, userService),
-            ServiceAdder(vehicleService, book, userService),
+            UndoLast(),
+            TripStarter(vehicleService, tripService),
+            TripInfo(vehicleService, tripService),
+            TripEnder(vehicleService, tripService),
+            PKKChecker(vehicleService),
+            PKKUpdater(vehicleService, pkkService, book),
+            ServiceAdder(vehicleService, book),
         )
-    }
 
     fun processMessage(message: String, senderID: String) {
         logger.debug("[meldingslogg] Mottok melding '$message'")
@@ -101,7 +90,7 @@ class MessageBot {
             }
         } catch (e: Exception) {
             // Samtalen kan ha svar eller angre-handling for noe som ikke ble lagret. Neste melding starter en ny.
-            ConversationBank.remove(conversation)
+            conversations.remove(conversation)
             throw e
         }
     }
@@ -114,41 +103,37 @@ class MessageBot {
         }
     }
 
+    /** En pågående dialog får meldingen. Ellers går den til den første kommandoen som matcher. */
     private fun runCommands(message: String, conversation: Conversation) {
-        var noMatches = true
-
-        commandRegistry.forEach {
-            if (conversation.claimedBy(it) ||
-                (noMatches && !conversation.hasClaim() && it.isMatch(message) && it.byValidUser(conversation.senderID))
-            ) {
-                logger.debug("Matchet chatregel: ${it.javaClass.name}")
-                if (it !is UndoLast) {
-                    conversation.resetUndoable()
-                }
-                it.execute(
-                    conversation,
-                    message
-                )
-                noMatches = false
-            }
-        }
-
-        if (noMatches) {
+        val command = conversation.claimingCommand() ?: commandFor(message, conversation.user)
+        if (command == null) {
             logger.debug("Matchet ingen chatregel")
             // TODO prøve å legge til som kommentar
             conversation.sendPlainReply(FALLBACK_MESSAGE)
+            return
         }
+
+        logger.debug("Matchet chatregel: ${command.javaClass.name}")
+        if (command !is UndoLast) {
+            conversation.resetUndoable()
+        }
+        command.execute(conversation, message)
     }
 
-    private fun ChatCommand.byValidUser(senderID: String): Boolean {
-        return this.validUser(botMessenger.sourceID, senderID)
-            .also { if (!it) logger.warn("Uregistrert bruker $senderID fra ${botMessenger.sourceID} prøver å gjøre bilbok-ting") }
+    internal fun commandFor(message: String, user: User?): ChatCommand? {
+        return commands.firstOrNull { it.isMatch(message) && it.allowedFor(user) }
+    }
+
+    private fun ChatCommand.allowedFor(user: User?): Boolean {
+        return (!requiresUser || user != null)
+            .also { if (!it) logger.warn("Uregistrert bruker fra ${botMessenger.sourceID} prøver å gjøre bilbok-ting") }
     }
 
     private fun findConversationOrInitiateNew(senderID: String): Conversation {
-        logger.debug("${ConversationBank.size()} aktive samtaler")
-        return ConversationBank.find(senderID, botMessenger.sourceID)
-            ?: ConversationBank.initiate(
+        conversations.removeIdle()
+        logger.debug("${conversations.size()} aktive samtaler")
+        return conversations.find(senderID, botMessenger.sourceID)
+            ?: conversations.initiate(
                 Conversation(
                     senderID = senderID,
                     botMessenger = botMessenger
@@ -157,36 +142,7 @@ class MessageBot {
     }
 
     fun reset() {
-        ConversationBank.reset()
-    }
-
-    private object ConversationBank {
-        private val conversations = mutableMapOf<String, Conversation>()
-
-        fun find(sender: String, sourceID: String): Conversation? {
-            return conversations[key(sender, sourceID)]
-        }
-
-        fun initiate(conversation: Conversation): Conversation {
-            conversations[key(conversation.senderID, conversation.getSource())] = conversation
-            return conversation
-        }
-
-        fun remove(conversation: Conversation) {
-            conversations.remove(key(conversation.senderID, conversation.getSource()))
-        }
-
-        private fun key(sender: String, sourceID: String): String {
-            return "$sourceID-$sender"
-        }
-
-        fun reset() {
-            conversations.clear()
-        }
-
-        fun size(): Int {
-            return conversations.size
-        }
+        conversations.reset()
     }
 
 }

@@ -1,7 +1,6 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.entryClosestTo
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleNotFoundException
 import bilboka.core.vehicle.VehicleService
 import bilboka.core.vehicle.domain.OdometerUnit.KILOMETERS
@@ -10,19 +9,19 @@ import bilboka.core.vehicle.domain.normaliserTegnkombinasjon
 import bilboka.integration.autosys.consumer.KjoretoydataIngenTreffException
 import bilboka.integration.autosys.dto.Kjoretoydata
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 import bilboka.messagebot.format
 import bilboka.messagebot.formatAsDate
 import org.slf4j.LoggerFactory
 
 internal class VehicleInfo(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val logger = LoggerFactory.getLogger(javaClass)
 
     private val matcher = Regex(
-        "(inf|info|kjøretøyinfo)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
+        "$WORD_START(inf|info|kjøretøyinfo)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE
     )
 

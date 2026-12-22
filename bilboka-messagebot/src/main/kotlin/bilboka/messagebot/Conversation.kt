@@ -18,7 +18,16 @@ internal class Conversation(
     var user: User? = null
 
     private val duplicateBuster = DuplicateBuster(senderID)
-    private var lastUndoable: UndoableEvent<Any>? = null
+
+    /** Handlingen som kan angres med neste melding. */
+    private var undoable: UndoableEvent<Any>? = null
+
+    /** Handlingen fra forrige melding, som [keepUndoable] kan gjøre angrelig igjen. */
+    private var previousUndoable: UndoableEvent<Any>? = null
+
+    /** Tidspunktet for siste melding fra brukeren. */
+    var lastActivity: Instant = Instant.now()
+        private set
     private val pendingReplies = mutableListOf<() -> Unit>()
     internal var claim: ConversationClaim<ChatCommand>? = null
 
@@ -33,7 +42,7 @@ internal class Conversation(
 
     /** Svarene samles opp og sendes først med [sendPendingReplies], når transaksjonen er fullført. */
     fun sendReply(message: String) {
-        sendPlainReply(message.run { if (lastUndoable?.valid == true) "✅ $this" else this })
+        sendPlainReply(message.run { if (undoable != null) "✅ $this" else this })
     }
 
     fun sendPlainReply(message: String) {
@@ -75,6 +84,7 @@ internal class Conversation(
     }
 
     fun validate(message: String) {
+        lastActivity = Instant.now()
         duplicateBuster.catchDuplicates(message)
     }
 
@@ -91,12 +101,12 @@ internal class Conversation(
         return null
     }
 
-    fun claimedBy(by: ChatCommand): Boolean {
-        return claim?.claimedBy == by
+    fun claimingCommand(): ChatCommand? {
+        return claim?.claimedBy
     }
 
-    fun hasClaim(): Boolean {
-        return claim != null
+    fun claimedBy(by: ChatCommand): Boolean {
+        return claim?.claimedBy == by
     }
 
     fun unclaim() {
@@ -104,22 +114,26 @@ internal class Conversation(
     }
 
     fun undoLast() {
-        lastUndoable?.takeIf { it.valid }?.apply {
-            action.undo(item)
-        } ?: throw NothingToUndoException("Ingen handling å angre")
-        resetUndoable()
+        val event = undoable ?: throw NothingToUndoException("Ingen handling å angre")
+        event.action.undo(event.item)
+        undoable = null
+        previousUndoable = null
     }
 
+    @Suppress("UNCHECKED_CAST")
     fun <T : Any> setUndoable(action: Undoable<T>, item: T) {
-        lastUndoable = UndoableEvent(action, item) as UndoableEvent<Any>
+        undoable = UndoableEvent(action, item) as UndoableEvent<Any>
     }
 
+    /** Kalles før hver kommando unntatt angring: bare handlingen fra forrige melding kan angres. */
     fun resetUndoable() {
-        lastUndoable?.takeIf { it.valid }?.apply { valid = false } ?: { lastUndoable = null }
+        previousUndoable = undoable
+        undoable = null
     }
 
+    /** Lar handlingen fra forrige melding fortsatt kunne angres, f.eks. i en oppfølgingsdialog. */
     fun keepUndoable() {
-        lastUndoable?.apply { valid = true }
+        undoable = previousUndoable
     }
 
     internal class DuplicateBuster(private val sender: String) {
@@ -147,9 +161,7 @@ internal class Conversation(
     }
 }
 
-internal data class UndoableEvent<T : Any>(val action: Undoable<T>, val item: T) {
-    var valid = true
-}
+internal data class UndoableEvent<T : Any>(val action: Undoable<T>, val item: T)
 
 internal data class ConversationClaim<T : ChatCommand>(val claimedBy: T, val state: ChatState?)
 

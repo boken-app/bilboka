@@ -1,7 +1,6 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
 import bilboka.messagebot.commands.common.*
@@ -11,11 +10,10 @@ import java.time.LocalDateTime
 
 internal class ServiceAdder(
     private val vehicleService: VehicleService,
-    private val book: Book,
-    userService: UserService
-) : CarBookCommand(userService), Undoable<Int> {
+    private val book: Book
+) : CarBookCommand(), Undoable<Int> {
     private val matcher = Regex(
-        "(service)\\s+${VEHICLE_REGEX.pattern}",
+        "$WORD_START(service)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
     )
 

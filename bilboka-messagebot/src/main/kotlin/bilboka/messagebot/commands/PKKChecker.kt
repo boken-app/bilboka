@@ -1,20 +1,19 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.domain.BookEntry
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 import bilboka.messagebot.commands.common.VEHICLE_REGEX
 import bilboka.messagebot.format
 import bilboka.messagebot.formatAsDate
 
 internal class PKKChecker(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val matcher = Regex(
-        "(pkk|eu|eu kontroll|eu godkjent|eu-godkjent|eu-kontroll)\\s+${VEHICLE_REGEX.pattern}",
+        "$WORD_START(pkk|eu|eu kontroll|eu godkjent|eu-godkjent|eu-kontroll)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
     )
 
