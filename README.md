@@ -47,7 +47,7 @@ oppdateres av Flyway ved oppstart.
 | `AKF_DATAUTLEVERING_URL` | Ja | URL til Statens vegvesens datautlevering |
 | `AUTOSYS_APIKEY` | Ja | API-nøkkel til Statens vegvesen |
 | `AUTOSYS_TIMEOUT` | Nei | Hvor lenge et oppslag hos Statens vegvesen kan ta, f.eks. `10s` (standard `5s`) |
-| `GIPHY_API_KEY` | Nei | API-nøkkel til Giphy, for `random gif`. Uten den svarer boten at gif-er ikke er satt opp |
+| `GIPHY_API_KEY` | Nei | API-nøkkel til Giphy, for `random gif`. Uten den finnes ikke kommandoen |
 | `WEB_API_ENABLED` | Nei | Skrur på innlogging med API-nøkkel (standard `false`). Når den er av, gir beskyttede stier 401 |
 | `WEB_PRIVATE_KEY` | Når `WEB_API_ENABLED=true` | Privat RSA-nøkkel (PKCS#8) som dekrypterer API-nøklene |
 | `PORT` | Nei | Standard `8080` |

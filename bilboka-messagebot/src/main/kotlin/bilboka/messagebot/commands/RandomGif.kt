@@ -10,19 +10,15 @@ internal const val GIPHY_ATTRIBUTION = "Powered by GIPHY"
 
 /**
  * Skjult kommando. Uregistrerte brukere får Giphys merking og hvem som la ut gif-en etter gif-en,
- * registrerte slipper foreløpig.
+ * registrerte slipper foreløpig. Uten API-nøkkel matcher den ingenting, så den forblir skjult.
  */
 internal class RandomGif(private val giphy: GiphyConsumer) : GeneralChatCommand() {
 
     override fun isMatch(message: String): Boolean {
-        return message.trim().lowercase() in setOf("random gif", "gif me")
+        return message.trim().lowercase() in setOf("random gif", "gif me") && giphy.isConfigured()
     }
 
     override fun execute(conversation: Conversation, message: String) {
-        if (!giphy.isConfigured()) {
-            conversation.sendReply("Gif-er er ikke satt opp her 🤷")
-            return
-        }
         val withCredit = conversation.user == null
         conversation.sendImage(fallbackMessage = "Fant ingen gif 😐") {
             giphy.randomGif()?.let { ImageReply(it.url, caption = if (withCredit) credit(it) else null) }

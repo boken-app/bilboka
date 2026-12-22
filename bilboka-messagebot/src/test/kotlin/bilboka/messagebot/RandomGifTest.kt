@@ -10,7 +10,6 @@ class RandomGifTest : AbstractMessageBotTest() {
 
     @Test
     fun randomGif_unregisteredUser_sendsGifWithAttribution() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = "bilfan", source = "www.reddit.com")
 
         messagebot.processMessage("random gif", unregisteredSenderID)
@@ -23,7 +22,6 @@ class RandomGifTest : AbstractMessageBotTest() {
 
     @Test
     fun randomGif_registeredUser_sendsGifWithoutAttribution() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = "bilfan", source = "www.reddit.com")
 
         messagebot.processMessage("gif me", registeredSenderID)
@@ -34,7 +32,6 @@ class RandomGifTest : AbstractMessageBotTest() {
 
     @Test
     fun randomGif_unregisteredUserNoGifFound_sendsOnlyFallback() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns null
 
         messagebot.processMessage("random gif", unregisteredSenderID)
@@ -45,7 +42,6 @@ class RandomGifTest : AbstractMessageBotTest() {
 
     @Test
     fun randomGif_noGifFound_sendsMessage() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns null
 
         messagebot.processMessage("random gif", registeredSenderID)
@@ -56,7 +52,6 @@ class RandomGifTest : AbstractMessageBotTest() {
 
     @Test
     fun randomGif_giphyFails_sendsMessage() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } throws RuntimeException("Giphy er nede")
 
         messagebot.processMessage("random gif", registeredSenderID)
@@ -65,18 +60,17 @@ class RandomGifTest : AbstractMessageBotTest() {
     }
 
     @Test
-    fun randomGif_notConfigured_saysSoWithoutCallingGiphy() {
+    fun randomGif_notConfigured_actsAsUnknownCommand() {
         every { giphyConsumer.isConfigured() } returns false
 
         messagebot.processMessage("random gif", registeredSenderID)
 
-        verifySentMessage("Gif-er er ikke satt opp her 🤷")
+        verifySentMessage(FALLBACK_MESSAGE)
         verify(exactly = 0) { giphyConsumer.randomGif() }
     }
 
     @Test
     fun randomGif_unknownUploader_creditsSource() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = null, source = "www.reddit.com")
 
         messagebot.processMessage("random gif", unregisteredSenderID)
@@ -86,7 +80,6 @@ class RandomGifTest : AbstractMessageBotTest() {
 
     @Test
     fun randomGif_unknownUploaderAndSource_onlyPoweredBy() {
-        every { giphyConsumer.isConfigured() } returns true
         every { giphyConsumer.randomGif() } returns Gif("https://giphy.test/gif.gif", username = null, source = null)
 
         messagebot.processMessage("random gif", unregisteredSenderID)

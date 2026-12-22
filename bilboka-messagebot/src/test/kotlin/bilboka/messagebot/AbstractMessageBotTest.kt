@@ -70,6 +70,7 @@ abstract class AbstractMessageBotTest {
         justRun { botMessenger.sendMessage(any(), any()) }
         justRun { botMessenger.sendOptions(any(), any(), any()) }
         justRun { botMessenger.sendImage(any(), any()) }
+        every { giphyConsumer.isConfigured() } returns true
         setupUser()
         messagebot.reset()
     }
