@@ -6,7 +6,7 @@ import org.springframework.context.annotation.Configuration
 import java.time.Duration
 
 /**
- * Gif-er er bare moro, så API-nøkkelen er valgfri: uten den svarer boten at gif-er ikke er satt opp.
+ * Gif-er er bare moro, så API-nøkkelen er valgfri: uten den finnes ikke gif-kommandoen.
  *
  * @property rating den høyeste aldersgrensen på gif-ene Giphy kan gi (g, pg, pg-13 eller r).
  */
