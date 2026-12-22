@@ -1,7 +1,6 @@
 package bilboka.messagebot.commands
 
 import bilboka.core.book.Book
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.PKKService
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
@@ -12,11 +11,10 @@ import bilboka.messagebot.orUkjent
 internal class PKKUpdater(
     private val vehicleService: VehicleService,
     private val pkkService: PKKService,
-    private val book: Book,
-    userService: UserService
-) : CarBookCommand(userService), Undoable<Int> {
+    private val book: Book
+) : CarBookCommand(), Undoable<Int> {
     private val matcher = Regex(
-        "(oppdater-eu-fra-autosys)\\s+${VEHICLE_REGEX.pattern}",
+        "$WORD_START(oppdater-eu-fra-autosys)\\s+${VEHICLE_REGEX.pattern}",
         RegexOption.IGNORE_CASE
     )
 

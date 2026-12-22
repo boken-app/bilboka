@@ -1,18 +1,17 @@
 package bilboka.messagebot.commands
 
-import bilboka.core.user.UserService
 import bilboka.core.vehicle.VehicleService
 import bilboka.integration.autosys.dto.Kjoretoydata
 import bilboka.integration.autosys.dto.TekniskeData
 import bilboka.messagebot.Conversation
+import bilboka.messagebot.commands.common.WORD_START
 import bilboka.messagebot.commands.common.CarBookCommand
 
 internal class VehicleInfoDimensjoner(
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService) {
+    private val vehicleService: VehicleService
+) : CarBookCommand() {
     private val matcher = Regex(
-        "(autosys-dimensjon-og-vekt)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
+        "$WORD_START(autosys-dimensjon-og-vekt)\\s+([\\wæøå]+([\\s-]+?[\\wæøå]+)?)",
         RegexOption.IGNORE_CASE
     )
 

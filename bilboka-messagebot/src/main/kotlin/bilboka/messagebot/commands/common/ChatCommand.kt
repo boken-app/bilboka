@@ -3,8 +3,9 @@ package bilboka.messagebot.commands.common
 import bilboka.messagebot.Conversation
 
 internal abstract class ChatCommand {
+    /** Om kommandoen bare er for registrerte brukere. */
+    abstract val requiresUser: Boolean
     abstract fun isMatch(message: String): Boolean
-    abstract fun validUser(regTypeID: String, senderID: String): Boolean
     abstract fun execute(conversation: Conversation, message: String)
 }
 

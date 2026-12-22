@@ -4,7 +4,6 @@ import bilboka.core.book.Book
 import bilboka.core.book.OdometerShouldNotBeDecreasingException
 import bilboka.core.book.OdometerWayTooLargeException
 import bilboka.core.book.domain.BookEntry
-import bilboka.core.user.UserService
 import bilboka.core.user.domain.User
 import bilboka.core.vehicle.VehicleService
 import bilboka.messagebot.Conversation
@@ -14,14 +13,10 @@ import kotlin.text.RegexOption.IGNORE_CASE
 
 internal class FuelEntryAdder(
     private val book: Book,
-    private val vehicleService: VehicleService,
-    userService: UserService
-) : CarBookCommand(userService), Undoable<Int> {
+    private val vehicleService: VehicleService
+) : CarBookCommand(), Undoable<Int> {
     override fun isMatch(message: String): Boolean {
-        return Regex(
-            "(drivstoff|tank|fylt|fuel|bensin|diesel|tnk|⛽)",
-            IGNORE_CASE
-        ).containsMatchIn(message)
+        return keywords("drivstoff", "tank", "fylt", "fuel", "bensin", "diesel", "tnk", "⛽").containsMatchIn(message)
     }
 
     override fun execute(conversation: Conversation, message: String) {

@@ -1,7 +1,6 @@
 package bilboka.messagebot.commands.common
 
+/** Kommando som alle kan bruke, også uregistrerte. */
 internal abstract class GeneralChatCommand : ChatCommand() {
-    override fun validUser(regTypeID: String, senderID: String): Boolean {
-        return true
-    }
+    override val requiresUser = false
 }
