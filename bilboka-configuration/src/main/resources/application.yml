@@ -18,6 +18,9 @@ autosys:
   api-key: ${AUTOSYS_APIKEY:}
   timeout: ${AUTOSYS_TIMEOUT:5s}
 
+giphy:
+  api-key: ${GIPHY_API_KEY:}
+
 bilboka:
   web:
     enabled: ${WEB_API_ENABLED:false}

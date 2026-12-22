@@ -1,0 +1,37 @@
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
+
+plugins {
+    kotlin("jvm")
+
+    id("bilboka.plugin")
+}
+
+group = "bilboka"
+version = "0.0.1-SNAPSHOT"
+
+dependencies {
+    implementation("tools.jackson.module:jackson-module-kotlin")
+
+    implementation(platform(bilboka.dependencies.Libs.okHttp))
+    implementation("com.squareup.okhttp3:okhttp")
+
+    testImplementation("com.squareup.okhttp3:mockwebserver")
+}
+
+tasks.withType<KotlinCompile> {
+    compilerOptions {
+        freeCompilerArgs.add("-Xjsr305=strict")
+    }
+}
+
+tasks.withType<Test> {
+    useJUnitPlatform()
+}
+
+tasks.getByName<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
+    enabled = false
+}
+
+tasks.getByName<Jar>("jar") {
+    enabled = true
+}

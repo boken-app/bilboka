@@ -20,6 +20,7 @@ dependencyManagement {
 
 dependencies {
     implementation(project(":bilboka-core"))
+    implementation(project(":bilboka-giphy-integration"))
     testImplementation(bilboka.dependencies.Libs.springMockk)
     testImplementation(bilboka.dependencies.Libs.mockk)
 }

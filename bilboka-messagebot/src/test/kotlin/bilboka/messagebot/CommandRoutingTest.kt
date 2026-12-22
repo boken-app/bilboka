@@ -39,6 +39,9 @@ class CommandRoutingTest : AbstractMessageBotTest() {
             arguments("statistikk", FuelPriceStatistics::class),
             arguments("hei", SmallTalk::class),
             arguments("hjelp", Helper::class),
+            arguments("random gif", RandomGif::class),
+            arguments("Random GIF", RandomGif::class),
+            arguments("gif me", RandomGif::class),
             arguments("info xc70", VehicleInfo::class),
             arguments("autosys-data xc70", VehicleInfoAutosys::class),
             arguments("autosys-dekkogfelg xc70", VehicleInfoDekkOgFelg::class),
@@ -76,6 +79,7 @@ class CommandRoutingTest : AbstractMessageBotTest() {
             arguments("Drivstoff xc70 12345 30l 300kr", null),
             arguments("hei", SmallTalk::class),
             arguments("hjelp", Helper::class),
+            arguments("random gif", RandomGif::class),
             arguments("registrer", RegisterUser::class),
         )
     }
