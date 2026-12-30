@@ -175,6 +175,32 @@ class ConsumptionEstimatorTest {
         }
 
         @Test
+        fun amountOnOtherEntryTypes_isNotFuel() {
+            assertThat(
+                ConsumptionEstimator(
+                    listOf(
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { odometer } returns 1000
+                            every { isFullTank } returns true
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.MAINTENANCE
+                            every { odometer } returns 1050
+                            every { amount } returns 4.0
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { odometer } returns 1100
+                            every { amount } returns 100.0
+                            every { isFullTank } returns true
+                        },
+                    )
+                ).lastEstimate()?.amountEstimate
+            ).isEqualTo(100.0)
+        }
+
+        @Test
         fun lastEstimateWhenLastFullEntryDidNotHaveAmount() {
             assertThat(
                 ConsumptionEstimator(

@@ -1,6 +1,7 @@
 package bilboka.core.fuelestimation
 
 import bilboka.core.book.domain.BookEntry
+import bilboka.core.book.domain.EntryType
 import bilboka.core.book.domain.sort
 import bilboka.core.vehicle.domain.OdometerUnit
 import java.time.LocalDateTime
@@ -144,7 +145,7 @@ class ConsumptionEstimator(
                     }
                 }
 
-                if (amount != null && estimateFrom == null && estimateTo != null) {
+                if (type == EntryType.FUEL && amount != null && estimateFrom == null && estimateTo != null) {
                     totalAmountFilled += amount ?: 0.0
                     costNOK?.let {
                         pricedCost += it
