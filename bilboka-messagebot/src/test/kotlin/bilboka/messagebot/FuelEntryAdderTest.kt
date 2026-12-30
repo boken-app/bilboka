@@ -139,7 +139,7 @@ class FuelEntryAdderTest : AbstractMessageBotTest() {
         messagebot.processMessage("Ja", registeredSenderID)
 
         verify {
-            book.setIsFullTank(testVehicle, 34567)
+            book.setIsFullTank(1)
         }
     }
 

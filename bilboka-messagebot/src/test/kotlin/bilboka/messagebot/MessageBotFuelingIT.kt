@@ -474,6 +474,23 @@ class MessageBotFuelingIT : AbstractMessageBotIT() {
     }
 
     @Test
+    fun fullTankAfterSkippedFirstOdoDigit_registersCorrectedEntry() {
+        processMessagaAndAssertReply(
+            message = "Drivstoff en testbil 111000 30l 300kr",
+            reply = { it.contains("✅ Registrert tanking") }
+        )
+        skipFullTankQuestion()
+        processMessagaAndAssertReply(
+            message = "Drivstoff en testbil 11050 30l 300kr",
+            reply = { it.contains("ved 111050 km") }
+        )
+        processMessagaAndAssertReply(
+            message = "Ja",
+            reply = "✅ Full tank registrert ved 111050"
+        )
+    }
+
+    @Test
     fun sendAddFuelRequest_repliesTooLowWhenAppendedOdoBecomesTooLarge() {
         processMessagaAndAssertReply(
             message = "Drivstoff en testbil 111000 30l 300kr",

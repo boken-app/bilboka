@@ -36,7 +36,7 @@ internal class FuelEntryAdder(
 
     private fun handleFullTankReply(conversation: Conversation, state: State, message: String) {
         if (message.lowercase().trim() == "ja") {
-            book.setIsFullTank(vehicleService.getVehicle(state.vehicle.content as String), state.odometer.content as Int)
+            state.entryId?.let { book.setIsFullTank(it) }
                 ?.apply {
                     conversation.keepUndoable()
                     conversation.sendReply("Full tank registrert ved $odometer")
@@ -158,7 +158,10 @@ internal class FuelEntryAdder(
                     "${addedFuel.pricePerLiter().format()} kr/l ⛽"
         )
         if (addedFuel.odometer != null) {
-            conversation.claim(this, state.apply { askedIfFullTank = true })
+            conversation.claim(this, state.apply {
+                askedIfFullTank = true
+                entryId = addedFuel.id.value
+            })
             conversation.replyWithOptions(
                 "Full tank? ⛽",
                 "ja" to "✔ Ja",
@@ -187,6 +190,9 @@ internal class FuelEntryAdder(
         val cost = collectedData[FuelDataType.COST]!!
         val costPerAmount = collectedData[FuelDataType.COST_PER_AMOUNT]!!
         var askedIfFullTank = false
+
+        /** Tankingen som ble registrert. Kilometerstanden kan være rettet, så den finnes ikke igjen ut fra [odometer]. */
+        var entryId: Int? = null
 
         override fun complete(): State? {
             if (!isDoneAskingForStuff()) {

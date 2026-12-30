@@ -73,7 +73,7 @@ class Book(
             val entries = vehicle.bookEntries.toList()
             entries.checkFuelDuplicate(odoReading, amount, costNOK)
             if (isFull) {
-                entries.validateFullTank(odoReading)
+                entries.checkFullTankDuplicate(odoReading)
             }
             validateFuelValues(amount, costNOK)
             newEntry(vehicle, EntryType.FUEL, dateTime, odoReading, enteredBy, source) {
@@ -148,14 +148,14 @@ class Book(
         }
     }
 
-    fun setIsFullTank(vehicle: Vehicle, odoReading: Int): BookEntry? {
+    /** Markerer en tanking som full tank. Den må ha kilometerstand, så estimatene kan regne fra den. */
+    fun setIsFullTank(entryId: Int): BookEntry? {
         return transaction {
-            val entries = vehicle.bookEntries.toList()
-            entries
-                .filter { it.odometer == odoReading && it.type == EntryType.FUEL }
-                .maxOrNull()
+            BookEntry.findById(entryId)
+                ?.takeIf { it.type == EntryType.FUEL }
                 ?.apply {
-                    entries.filter { it != this }.validateFullTank(odoReading)
+                    val odo = odometer ?: throw BookEntryException("Full tank må ha kilometerstand.")
+                    vehicle.bookEntries.toList().filter { it != this }.checkFullTankDuplicate(odo)
                     isFullTank = true
                 }
         }
