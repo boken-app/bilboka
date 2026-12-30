@@ -2,6 +2,7 @@ package bilboka.core
 
 import bilboka.core.book.Book
 import bilboka.core.book.BookEntryChronologyException
+import bilboka.core.book.BookEntryException
 import bilboka.core.book.DuplicateBookEntryException
 import bilboka.core.book.MaintenanceItemMissingException
 import bilboka.core.book.OdometerShouldNotBeDecreasingException
@@ -321,6 +322,38 @@ class CarBookIT : H2Test() {
             assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
             assertThat(vehicle.lastEntry(EntryType.FUEL)?.isFullTank).isTrue
             assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1298)
+        }
+    }
+
+    @Test
+    fun setTankIsFull_whenAlreadyFullAtSameOdometer_isDuplicate() {
+        book.addFuel(vehicle, LocalDateTime.now().minusHours(2), 1298, 40.0, 800.0, isFull = true, source = "test")
+        book.addFuel(vehicle, LocalDateTime.now().minusHours(1), 1298, 2.0, 40.0, source = "test")
+
+        assertThrows<DuplicateBookEntryException> { book.setIsFullTank(vehicle, 1298) }
+    }
+
+    @Test
+    fun setTankIsFull_twiceOnSameEntry_succeeds() {
+        book.addFuel(vehicle, odoReading = 1298, amount = 12.4, costNOK = 224.3, source = "test")
+        book.setIsFullTank(vehicle, 1298)
+
+        assertDoesNotThrow { book.setIsFullTank(vehicle, 1298) }
+    }
+
+    @Test
+    fun addFullTank_whenAlreadyFullAtSameOdometer_isDuplicate() {
+        book.addFuel(vehicle, LocalDateTime.now().minusHours(2), 1298, 40.0, 800.0, isFull = true, source = "test")
+
+        assertThrows<DuplicateBookEntryException> {
+            book.addFuel(vehicle, LocalDateTime.now().minusHours(1), 1298, 2.0, 40.0, isFull = true, source = "test")
+        }
+    }
+
+    @Test
+    fun addFullTank_withoutOdometer_fails() {
+        assertThrows<BookEntryException> {
+            book.addFuel(vehicle, odoReading = null, amount = 40.0, costNOK = 800.0, isFull = true, source = "test")
         }
     }
 

@@ -70,7 +70,11 @@ class Book(
         isFull: Boolean = false
     ): BookEntry {
         return transaction {
-            vehicle.bookEntries.toList().checkFuelDuplicate(odoReading, amount, costNOK)
+            val entries = vehicle.bookEntries.toList()
+            entries.checkFuelDuplicate(odoReading, amount, costNOK)
+            if (isFull) {
+                entries.validateFullTank(odoReading)
+            }
             validateFuelValues(amount, costNOK)
             newEntry(vehicle, EntryType.FUEL, dateTime, odoReading, enteredBy, source) {
                 this.amount = amount
@@ -146,9 +150,14 @@ class Book(
 
     fun setIsFullTank(vehicle: Vehicle, odoReading: Int): BookEntry? {
         return transaction {
-            vehicle.bookEntries
-                .find { it.odometer == odoReading && it.type == EntryType.FUEL }
-                ?.apply { isFullTank = true }
+            val entries = vehicle.bookEntries.toList()
+            entries
+                .filter { it.odometer == odoReading && it.type == EntryType.FUEL }
+                .maxOrNull()
+                ?.apply {
+                    entries.filter { it != this }.validateFullTank(odoReading)
+                    isFullTank = true
+                }
         }
     }
 
