@@ -537,15 +537,13 @@ class ConsumptionEstimatorTest {
             }
 
             @Test
-            fun beforeRange_shouldHaveNoEstimates() {
-                val consumptionEstimator = ConsumptionEstimator(entries)
-
-                assertThat(
-                    consumptionEstimator.estimateRange(
-                        0,
-                        100
-                    )
-                ).hasSize(0)
+            fun beforeRange_shouldUseFirstEstimate() {
+                val estimateRange = ConsumptionEstimator(entries).estimateRange(
+                    0,
+                    100
+                )
+                assertThat(estimateRange).hasSize(1)
+                assertThat(estimateRange.first().amountPerDistance()).isEqualTo(0.9)
             }
         }
 
@@ -623,6 +621,16 @@ class ConsumptionEstimatorTest {
                 )
                 assertThat(estimate?.amountEstimate).isEqualTo(200.0)
                 assertThat(estimate?.amountPerDistance()).isEqualTo(2.0)
+            }
+
+            @Test
+            fun estimateBeforeFirstFullTank_usesFirstEstimate() {
+                val estimate = ConsumptionEstimator(entries).continousEstimateBetween(
+                    900,
+                    950
+                )
+                assertThat(estimate?.amountEstimate).isEqualTo(45.0, offset(0.001))
+                assertThat(estimate?.isExtrapolated).isTrue()
             }
 
             @Test

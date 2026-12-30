@@ -81,8 +81,10 @@ class ConsumptionEstimator(
         odoUnit: OdometerUnit? = null
     ): List<ConsumptionPointEstimationResult> {
         val fullTanks = sortedEntries.filter { it.isFullTank == true && it.odometer != null }
-        val lastIndex = fullTanks.indexOfFirst { it.odometer!! >= lastOdo }
-            .takeIf { it >= 0 } ?: fullTanks.lastIndex
+        val lastIndex = (fullTanks.indexOfFirst { it.odometer!! >= lastOdo }.takeIf { it >= 0 } ?: fullTanks.lastIndex)
+            // Den første fulle tanken har ikke noe estimat, så strekninger før den bruker estimatet etter
+            .coerceAtLeast(1)
+            .coerceAtMost(fullTanks.lastIndex)
 
         val estimateRange = mutableListOf<ConsumptionPointEstimationResult>()
 
