@@ -80,18 +80,18 @@ class ConsumptionEstimator(
         lastOdo: Int,
         odoUnit: OdometerUnit? = null
     ): List<ConsumptionPointEstimationResult> {
-        val traversableEntries = sortedEntries
-            .filter { it.isFullTank == true && it.odometer != null }
-            .let { TraversableEntries(it) }
-            .apply { atFirstAfterOrLastBefore(lastOdo) }
+        val fullTanks = sortedEntries.filter { it.isFullTank == true && it.odometer != null }
+        val lastIndex = fullTanks.indexOfFirst { it.odometer!! >= lastOdo }
+            .takeIf { it >= 0 } ?: fullTanks.lastIndex
 
         val estimateRange = mutableListOf<ConsumptionPointEstimationResult>()
 
-        while (traversableEntries.hasCurrent()
-            && (traversableEntries.current().odometer?.takeIf { it >= firstOdo } != null || estimateRange.isEmpty())
-        ) {
-            estimateOf(traversableEntries, odoUnit)?.let { estimateRange.add(it) }
-            traversableEntries.previous()
+        for (fullTank in fullTanks.subList(0, lastIndex + 1).asReversed()) {
+            if (fullTank.odometer!! < firstOdo && estimateRange.isNotEmpty()) {
+                break
+            }
+            // Estimerer fra alle oppføringene, så delvise fyllinger mellom fulle tanker kommer med
+            estimateOf(TraversableEntries(sortedEntries).at(fullTank), odoUnit)?.let { estimateRange.add(it) }
         }
 
         return estimateRange.reversed()
@@ -289,6 +289,11 @@ class TraversableEntries(
     fun hasNext() = cursor < sortedContent.lastIndex
     fun atLast(): TraversableEntries {
         cursor = sortedContent.lastIndex
+        return this
+    }
+
+    fun at(entry: BookEntry): TraversableEntries {
+        cursor = sortedContent.indexOf(entry)
         return this
     }
 

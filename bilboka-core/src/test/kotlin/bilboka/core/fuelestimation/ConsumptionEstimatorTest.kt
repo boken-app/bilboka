@@ -626,6 +626,39 @@ class ConsumptionEstimatorTest {
             }
 
             @Test
+            fun partialFillsBetweenFullTanks_areIncluded() {
+                val estimate = ConsumptionEstimator(
+                    listOf(
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { dateTime } returns LocalDate.of(2020, 1, 1).atTime(NOON)
+                            every { odometer } returns 1000
+                            every { isFullTank } returns true
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { dateTime } returns LocalDate.of(2020, 1, 10).atTime(NOON)
+                            every { odometer } returns 1050
+                            every { amount } returns 30.0
+                            every { costNOK } returns 600.0
+                            every { isFullTank } returns false
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { dateTime } returns LocalDate.of(2020, 2, 1).atTime(NOON)
+                            every { odometer } returns 1100
+                            every { amount } returns 20.0
+                            every { costNOK } returns 400.0
+                            every { isFullTank } returns true
+                        },
+                    )
+                ).continousEstimateBetween(1000, 1100)
+
+                assertThat(estimate?.amountEstimate).isEqualTo(50.0)
+                assertThat(estimate?.costEstimate).isEqualTo(1000.0)
+            }
+
+            @Test
             fun canNotEstimate_returnsNull() {
                 val estimate = ConsumptionEstimator(
                     listOf(
