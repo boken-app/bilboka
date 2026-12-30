@@ -50,6 +50,36 @@ class TripSummaryTest {
     }
 
     @Test
+    fun somePricesMissing_usesAveragePrice() {
+        val estimator = ConsumptionEstimator(
+            listOf(
+                fullTank(odo = 1000, day = 1, cost = null),
+                fullTank(odo = 1100, day = 2, cost = 160.0),
+                fullTank(odo = 1200, day = 3, cost = null)
+            )
+        )
+        val summary = trip(from = 1000, to = 1200).summarize(estimator)
+
+        assertThat(summary.liters).isEqualTo(16.0, offset(0.001))
+        assertThat(summary.fuelCostNOK).isEqualTo(320.0, offset(0.001))
+    }
+
+    @Test
+    fun betweenFillings_isNotExtrapolated() {
+        val summary = trip(from = 1000, to = 1100).summarize(estimator())
+
+        assertThat(summary.isExtrapolated).isFalse()
+    }
+
+    @Test
+    fun afterLastFilling_isExtrapolated() {
+        val summary = trip(from = 1050, to = 1150).summarize(estimator())
+
+        assertThat(summary.liters).isEqualTo(8.0, offset(0.001))
+        assertThat(summary.isExtrapolated).isTrue()
+    }
+
+    @Test
     fun noDistance_givesUnknownConsumptionPerDistance() {
         val summary = trip(from = 1050, to = 1050).summarize(estimator())
 

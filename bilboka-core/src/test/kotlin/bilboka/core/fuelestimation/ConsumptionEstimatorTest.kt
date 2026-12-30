@@ -661,7 +661,141 @@ class ConsumptionEstimatorTest {
     }
 
     @Nested
+    inner class Costs {
+
+        private fun fullTank(odo: Int, amount: Double?, cost: Double?) = bookEntryWhere {
+            every { type } returns EntryType.FUEL
+            every { dateTime } returns LocalDate.of(2020, 1, 1).plusDays(odo.toLong()).atTime(NOON)
+            every { odometer } returns odo
+            every { this@bookEntryWhere.amount } returns amount
+            every { costNOK } returns cost
+            every { isFullTank } returns true
+        }
+
+        private fun partialTank(odo: Int, amount: Double, cost: Double?) = bookEntryWhere {
+            every { type } returns EntryType.FUEL
+            every { dateTime } returns LocalDate.of(2020, 1, 1).plusDays(odo.toLong()).atTime(NOON)
+            every { odometer } returns odo
+            every { this@bookEntryWhere.amount } returns amount
+            every { costNOK } returns cost
+            every { isFullTank } returns false
+        }
+
+        @Test
+        fun noPrices_givesUnknownCost() {
+            val estimate = ConsumptionEstimator(
+                listOf(fullTank(1000, null, null), fullTank(1100, 10.0, null))
+            ).lastEstimate()
+
+            assertThat(estimate?.amountEstimate).isEqualTo(10.0)
+            assertThat(estimate?.costEstimate).isNull()
+            assertThat(estimate?.costPerDistance()).isNull()
+        }
+
+        @Test
+        fun somePricesMissing_usesAveragePrice() {
+            val estimate = ConsumptionEstimator(
+                listOf(
+                    fullTank(1000, null, null),
+                    partialTank(1050, 10.0, 200.0),
+                    partialTank(1070, 10.0, null),
+                    fullTank(1100, 20.0, 600.0)
+                )
+            ).lastEstimate()
+
+            // 800 kr for 30 liter, så de 10 literne uten pris koster 266,67 kr
+            assertThat(estimate?.amountEstimate).isEqualTo(40.0)
+            assertThat(estimate?.costEstimate).isEqualTo(1066.67, offset(0.01))
+        }
+
+        @Test
+        fun continous_noPrices_givesUnknownCost() {
+            val estimate = ConsumptionEstimator(
+                listOf(fullTank(1000, null, null), fullTank(1100, 10.0, null), fullTank(1200, 20.0, null))
+            ).continousEstimateBetween(1000, 1250)
+
+            assertThat(estimate?.amountEstimate).isEqualTo(40.0)
+            assertThat(estimate?.costEstimate).isNull()
+        }
+
+        @Test
+        fun continous_estimateWithoutPrice_usesAveragePriceFromOthers() {
+            val estimate = ConsumptionEstimator(
+                listOf(fullTank(1000, null, null), fullTank(1100, 10.0, 200.0), fullTank(1200, 20.0, null))
+            ).continousEstimateBetween(1000, 1250)
+
+            // 20 kr/l, også for de 20 literne uten pris og de 10 som er ekstrapolert
+            assertThat(estimate?.amountEstimate).isEqualTo(40.0)
+            assertThat(estimate?.costEstimate).isEqualTo(800.0, offset(0.001))
+        }
+    }
+
+    @Nested
+    inner class Extrapolation {
+        val entries = listOf(
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { odometer } returns 1000
+                every { isFullTank } returns true
+            },
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { odometer } returns 1100
+                every { amount } returns 10.0
+                every { isFullTank } returns true
+            },
+        )
+
+        @Test
+        fun betweenFillings_isMeasured() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(1020, 1080)?.isExtrapolated)
+                .isFalse()
+        }
+
+        @Test
+        fun afterLastFilling_isExtrapolated() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(1050, 1150)?.isExtrapolated)
+                .isTrue()
+        }
+
+        @Test
+        fun beforeFirstFilling_isExtrapolated() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(950, 1050)?.isExtrapolated)
+                .isTrue()
+        }
+
+        @Test
+        fun spotEstimate_isMeasured() {
+            assertThat(ConsumptionEstimator(entries).lastEstimate()?.isExtrapolated).isFalse()
+        }
+    }
+
+    @Nested
     inner class Units {
+
+        @Test
+        fun missingOdometerUnit_givesUnknownLitersPer10Km() {
+            assertThat(
+                ConsumptionPointEstimationResult(
+                    amountEstimate = 1.0,
+                    estimatedAt = bookEntryWhere { every { odometer } returns 10 },
+                    estimatedFrom = bookEntryWhere { every { odometer } returns 9 },
+                    odometerUnit = null
+                ).litersPer10Km()
+            ).isNull()
+        }
+
+        @Test
+        fun noDistance_givesUnknownLitersPer10Km() {
+            assertThat(
+                ContinousEstimationResult(
+                    odoStart = 10,
+                    odoEnd = 10,
+                    amountEstimate = 1.0,
+                    odometerUnit = OdometerUnit.KILOMETERS
+                ).litersPer10Km()
+            ).isNull()
+        }
 
         @Test
         fun litersPer10KmCalculatedFromKilometers() {

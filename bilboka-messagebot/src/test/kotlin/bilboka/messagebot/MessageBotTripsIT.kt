@@ -53,7 +53,7 @@ class MessageBotTripsIT : AbstractMessageBotIT() {
         processMessagaAndAssertReply(
             message = "avslutt tur enhetsløs 11200",
             reply = "🏁 Avsluttet tur 'Gøy tur'. Kjørt 100 km og brukt ca. 8 liter drivstoff ((ukjent) l/mil). " +
-                    "Beregnet kostnad: 160 kr",
+                    "Beregnet kostnad: 160 kr. Tallene er delvis anslått ut fra fyllinger før eller etter turen.",
         )
         processMessagaAndAssertReply(
             message = "aktiv tur enhetsløs",

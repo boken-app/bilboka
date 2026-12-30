@@ -7,7 +7,12 @@ import java.time.Period
 interface FuelEstimationResult {
     val odometerUnit: OdometerUnit?
     val amountEstimate: Double
+
+    /** Null når ingen av fyllingene har pris */
     val costEstimate: Double?
+
+    /** Om estimatet dekker strekning utenfor fyllingene det er målt mellom */
+    val isExtrapolated: Boolean
     fun estimationDistance(): Int
 
     fun amountPerDistance(): Double {
@@ -18,10 +23,12 @@ interface FuelEstimationResult {
         return costEstimate?.div(estimationDistance())
     }
 
-    fun litersPer10Km(): Double {
+    /** Null når bilen mangler enhet for kilometerstand, eller estimatet ikke har noen distanse */
+    fun litersPer10Km(): Double? {
+        if (estimationDistance() <= 0) return null
         return odometerUnit?.run {
             amountPerDistance() * (10 / conversionToKilometers())
-        } ?: throw IllegalStateException("Mangler enhet for konvertering til kilometer")
+        }?.takeIf { it.isFinite() }
     }
 }
 
@@ -32,6 +39,8 @@ data class ConsumptionPointEstimationResult(
     override val costEstimate: Double? = null,
     override val odometerUnit: OdometerUnit?
 ) : FuelEstimationResult {
+    override val isExtrapolated = false
+
     val estimationPeriod = estimatedFrom.dateTime?.let { from ->
         estimatedAt.dateTime?.let { to ->
             Period.between(
@@ -51,6 +60,7 @@ data class ContinousEstimationResult(
     val odoEnd: Int,
     override val costEstimate: Double? = null,
     override val amountEstimate: Double,
+    override val isExtrapolated: Boolean = false,
     override val odometerUnit: OdometerUnit?
 ) : FuelEstimationResult {
     override fun estimationDistance(): Int {
