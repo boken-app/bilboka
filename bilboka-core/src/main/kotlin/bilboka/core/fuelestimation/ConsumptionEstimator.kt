@@ -10,6 +10,7 @@ class ConsumptionEstimator(
     entries: Collection<BookEntry>
 ) {
     private val sortedEntries = SortedEntries(entries)
+    private val fullTanks = sortedEntries.fullTanks()
 
     fun lastEstimate(odoUnit: OdometerUnit? = null): ConsumptionPointEstimationResult? {
         return estimateOf(TraversableEntries(sortedEntries).atLast(), odoUnit)
@@ -21,7 +22,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(odo) {
-            it.isFullTank == true && it.odometer != null
+            it in fullTanks
         }
         return estimateOf(traversableEntries, odoUnit)
     }
@@ -33,7 +34,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(lastOdo) {
-            it.isFullTank == true && it.odometer != null
+            it in fullTanks
         }
         return estimateOf(traversableEntries, odoUnit) { (it.odometer ?: firstOdo) > firstOdo }
     }
@@ -81,15 +82,15 @@ class ConsumptionEstimator(
         lastOdo: Int,
         odoUnit: OdometerUnit? = null
     ): List<ConsumptionPointEstimationResult> {
-        val fullTanks = sortedEntries.filter { it.isFullTank == true && it.odometer != null }
-        val lastIndex = (fullTanks.indexOfFirst { it.odometer!! >= lastOdo }.takeIf { it >= 0 } ?: fullTanks.lastIndex)
-            // Den første fulle tanken har ikke noe estimat, så strekninger før den bruker estimatet etter
-            .coerceAtLeast(1)
-            .coerceAtMost(fullTanks.lastIndex)
+        val fullTanksInOrder = sortedEntries.filter { it in fullTanks }
+        val firstAfterOrLast = fullTanksInOrder.indexOfFirst { it.odometer!! >= lastOdo }
+            .takeIf { it >= 0 } ?: fullTanksInOrder.lastIndex
+        // Den første fulle tanken har ikke noe estimat, så strekninger før den bruker estimatet etter
+        val lastIndex = firstAfterOrLast.coerceAtLeast(1).coerceAtMost(fullTanksInOrder.lastIndex)
 
         val estimateRange = mutableListOf<ConsumptionPointEstimationResult>()
 
-        for (fullTank in fullTanks.subList(0, lastIndex + 1).asReversed()) {
+        for (fullTank in fullTanksInOrder.subList(0, lastIndex + 1).asReversed()) {
             if (fullTank.odometer!! < firstOdo && estimateRange.isNotEmpty()) {
                 break
             }
@@ -107,7 +108,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(lastTime) {
-            it.isFullTank == true && it.odometer != null
+            it in fullTanks
         }
         return estimateOf(traversableEntries, odoUnit) { (it.dateTime ?: firstTime) > firstTime }
     }
@@ -118,7 +119,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(dateTime) {
-            it.isFullTank == true && it.dateTime != null
+            it in fullTanks && it.dateTime != null
         }
         return estimateOf(traversableEntries, odoUnit)
     }
@@ -137,7 +138,7 @@ class ConsumptionEstimator(
 
         while (traversable.hasCurrent() && estimateFrom == null) {
             traversable.current().apply {
-                if (isFullTank == true && odometer != null) {
+                if (this in fullTanks) {
                     if (estimateTo == null) {
                         estimateTo = this
                     } else if (!estimateWhile(this)) { // Continue estimation further back if still true

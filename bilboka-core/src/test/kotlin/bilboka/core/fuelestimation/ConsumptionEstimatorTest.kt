@@ -798,6 +798,46 @@ class ConsumptionEstimatorTest {
     }
 
     @Nested
+    inner class FullTanksAtSameOdometer {
+        val entries = listOf(
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { dateTime } returns LocalDate.of(2020, 1, 1).atTime(NOON)
+                every { odometer } returns 1000
+                every { isFullTank } returns true
+            },
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { dateTime } returns LocalDate.of(2020, 2, 1).atTime(NOON)
+                every { odometer } returns 1100
+                every { amount } returns 8.0
+                every { isFullTank } returns true
+            },
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { dateTime } returns LocalDate.of(2020, 2, 1).atTime(NOON.plusMinutes(5))
+                every { odometer } returns 1100
+                every { amount } returns 2.0
+                every { isFullTank } returns true
+            },
+        )
+
+        @Test
+        fun lastEstimate_countsEarlierAsPartialFill() {
+            val estimate = ConsumptionEstimator(entries).lastEstimate()
+
+            assertThat(estimate?.amountEstimate).isEqualTo(10.0)
+            assertThat(estimate?.amountPerDistance()).isEqualTo(0.1)
+        }
+
+        @Test
+        fun continousEstimate_isFinite() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(1050, 1150)?.amountEstimate)
+                .isEqualTo(10.0, offset(0.001))
+        }
+    }
+
+    @Nested
     inner class Extrapolation {
         val entries = listOf(
             bookEntryWhere {
