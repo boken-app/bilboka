@@ -505,6 +505,19 @@ class MessageBotFuelingIT : AbstractMessageBotIT() {
     }
 
     @Test
+    fun sendAddFuelRequest_canSkipFirstOdoDigitWhenNextDigitIsZero() {
+        processMessagaAndAssertReply(
+            message = "Drivstoff en testbil 105000 30l 300kr",
+            reply = { it.contains("✅ Registrert tanking") }
+        )
+        skipFullTankQuestion()
+        processMessagaAndAssertReply(
+            message = "Drivstoff en testbil 05400 30l 300kr",
+            reply = "✅ Registrert tanking av en testbil ved 105400 km: 30 liter for 300 kr, 10 kr/l ⛽"
+        )
+    }
+
+    @Test
     fun sendAddFuelRequest_failsWhenSlightlyLower() {
         processMessagaAndAssertReply(
             message = "Drivstoff en testbil 11010 30l 300kr",
