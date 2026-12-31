@@ -1,6 +1,7 @@
 package bilboka.core.fuelestimation
 
 import bilboka.core.book.domain.BookEntry
+import bilboka.core.book.domain.EntryType
 import bilboka.core.book.domain.sort
 import bilboka.core.vehicle.domain.OdometerUnit
 import java.time.LocalDateTime
@@ -9,6 +10,7 @@ class ConsumptionEstimator(
     entries: Collection<BookEntry>
 ) {
     private val sortedEntries = SortedEntries(entries)
+    private val fullTanks = sortedEntries.fullTanks()
 
     fun lastEstimate(odoUnit: OdometerUnit? = null): ConsumptionPointEstimationResult? {
         return estimateOf(TraversableEntries(sortedEntries).atLast(), odoUnit)
@@ -20,7 +22,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(odo) {
-            it.isFullTank == true && it.odometer != null
+            it in fullTanks
         }
         return estimateOf(traversableEntries, odoUnit)
     }
@@ -32,7 +34,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(lastOdo) {
-            it.isFullTank == true && it.odometer != null
+            it in fullTanks
         }
         return estimateOf(traversableEntries, odoUnit) { (it.odometer ?: firstOdo) > firstOdo }
     }
@@ -42,21 +44,37 @@ class ConsumptionEstimator(
         lastOdo: Int,
         odoUnit: OdometerUnit? = null
     ): ContinousEstimationResult? {
-        return estimateRange(firstOdo, lastOdo, odoUnit)
-            .takeIf { it.isNotEmpty() }
-            ?.let {
-                ContinousEstimationResult(
-                    odoStart = firstOdo,
-                    odoEnd = lastOdo,
-                    amountEstimate = it.sumOf { res -> res.amountEstimate }
-                        .plus(estimateExtrapolationBackwards(firstOdo, it.first()) { amountPerDistance() })
-                        .plus(estimateExtrapolationForwards(lastOdo, it.last()) { amountPerDistance() }),
-                    costEstimate = it.sumOf { res -> res.costEstimate ?: 0.0 }
-                        .plus(estimateExtrapolationBackwards(firstOdo, it.first()) { costPerDistance() ?: 0.0 })
-                        .plus(estimateExtrapolationForwards(lastOdo, it.last()) { costPerDistance() ?: 0.0 }),
-                    odometerUnit = it.first().odometerUnit
-                )
-            }
+        val estimates = estimateRange(firstOdo, lastOdo, odoUnit).takeIf { it.isNotEmpty() } ?: return null
+        val first = estimates.first()
+        val last = estimates.last()
+        // Negativ når strekningen starter eller slutter mellom to fyllinger
+        val distanceBefore = first.estimatedFrom.odometer!! - firstOdo
+        val distanceAfter = lastOdo - last.estimatedAt.odometer!!
+
+        // Estimater uten pris får gjennomsnittsprisen fra dem som har
+        val costs = averagePricePerLiter(estimates)
+            ?.let { price -> estimates.map { it.costEstimate ?: (it.amountEstimate * price) } }
+
+        return ContinousEstimationResult(
+            odoStart = firstOdo,
+            odoEnd = lastOdo,
+            amountEstimate = estimates.sumOf { it.amountEstimate }
+                .plus(first.amountPerDistance() * distanceBefore)
+                .plus(last.amountPerDistance() * distanceAfter),
+            costEstimate = costs?.let {
+                it.sum()
+                    .plus(it.first() / first.estimationDistance() * distanceBefore)
+                    .plus(it.last() / last.estimationDistance() * distanceAfter)
+            },
+            isExtrapolated = distanceBefore > 0 || distanceAfter > 0,
+            odometerUnit = first.odometerUnit
+        )
+    }
+
+    private fun averagePricePerLiter(estimates: List<ConsumptionPointEstimationResult>): Double? {
+        val priced = estimates.filter { it.costEstimate != null }
+        val amount = priced.sumOf { it.amountEstimate }
+        return if (amount > 0) priced.sumOf { it.costEstimate!! } / amount else null
     }
 
     fun estimateRange(
@@ -64,41 +82,24 @@ class ConsumptionEstimator(
         lastOdo: Int,
         odoUnit: OdometerUnit? = null
     ): List<ConsumptionPointEstimationResult> {
-        val traversableEntries = sortedEntries
-            .filter { it.isFullTank == true && it.odometer != null }
-            .let { TraversableEntries(it) }
-            .apply { atFirstAfterOrLastBefore(lastOdo) }
+        val fullTanksInOrder = sortedEntries.filter { it in fullTanks }
+        val firstAfterOrLast = fullTanksInOrder.indexOfFirst { it.odometer!! >= lastOdo }
+            .takeIf { it >= 0 } ?: fullTanksInOrder.lastIndex
+        // Den første fulle tanken har ikke noe estimat, så strekninger før den bruker estimatet etter
+        val lastIndex = firstAfterOrLast.coerceAtLeast(1).coerceAtMost(fullTanksInOrder.lastIndex)
 
         val estimateRange = mutableListOf<ConsumptionPointEstimationResult>()
 
-        while (traversableEntries.hasCurrent()
-            && (traversableEntries.current().odometer?.takeIf { it >= firstOdo } != null || estimateRange.isEmpty())
-        ) {
-            estimateOf(traversableEntries, odoUnit)?.let { estimateRange.add(it) }
-            traversableEntries.previous()
+        for (fullTank in fullTanksInOrder.subList(0, lastIndex + 1).asReversed()) {
+            if (fullTank.odometer!! < firstOdo && estimateRange.isNotEmpty()) {
+                break
+            }
+            // Estimerer fra alle oppføringene, så delvise fyllinger mellom fulle tanker kommer med
+            estimateOf(TraversableEntries(sortedEntries).at(fullTank), odoUnit)?.let { estimateRange.add(it) }
         }
 
         return estimateRange.reversed()
     }
-
-    private fun estimateExtrapolationBackwards(
-        extOdo: Int,
-        estimation: ConsumptionPointEstimationResult,
-        valuePerDistance: ConsumptionPointEstimationResult.() -> Double
-    ): Double {
-        val leftDiff = estimation.estimatedFrom.odometer!! - extOdo
-        return estimation.valuePerDistance() * leftDiff
-    }
-
-    private fun estimateExtrapolationForwards(
-        extOdo: Int,
-        estimation: ConsumptionPointEstimationResult,
-        valuePerDistance: ConsumptionPointEstimationResult.() -> Double
-    ): Double {
-        val rightDiff = extOdo - estimation.estimatedAt.odometer!!
-        return estimation.valuePerDistance() * rightDiff
-    }
-
 
     fun closestSpotEstimateBetween(
         firstTime: LocalDateTime,
@@ -107,7 +108,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(lastTime) {
-            it.isFullTank == true && it.odometer != null
+            it in fullTanks
         }
         return estimateOf(traversableEntries, odoUnit) { (it.dateTime ?: firstTime) > firstTime }
     }
@@ -118,7 +119,7 @@ class ConsumptionEstimator(
     ): ConsumptionPointEstimationResult? {
         val traversableEntries = TraversableEntries(sortedEntries)
         traversableEntries.atFirstAfterOrLastBefore(dateTime) {
-            it.isFullTank == true && it.dateTime != null
+            it in fullTanks && it.dateTime != null
         }
         return estimateOf(traversableEntries, odoUnit)
     }
@@ -129,14 +130,15 @@ class ConsumptionEstimator(
         estimateWhile: (entry: BookEntry) -> Boolean = { false }
     ): ConsumptionPointEstimationResult? {
         var totalAmountFilled = 0.0
-        var totalCost = 0.0
+        var pricedAmount = 0.0
+        var pricedCost = 0.0
         var estimateFrom: BookEntry? = null
         var estimateTo: BookEntry? = null
         val traversable = TraversableEntries.of(selectedEntry)
 
         while (traversable.hasCurrent() && estimateFrom == null) {
             traversable.current().apply {
-                if (isFullTank == true && odometer != null) {
+                if (this in fullTanks) {
                     if (estimateTo == null) {
                         estimateTo = this
                     } else if (!estimateWhile(this)) { // Continue estimation further back if still true
@@ -144,10 +146,11 @@ class ConsumptionEstimator(
                     }
                 }
 
-                if (amount != null && estimateFrom == null && estimateTo != null) {
+                if (type == EntryType.FUEL && amount != null && estimateFrom == null && estimateTo != null) {
                     totalAmountFilled += amount ?: 0.0
-                    if (costNOK != null) {
-                        totalCost += costNOK ?: 0.0
+                    costNOK?.let {
+                        pricedCost += it
+                        pricedAmount += amount ?: 0.0
                     }
                 }
             }
@@ -157,7 +160,9 @@ class ConsumptionEstimator(
         if (estimateFrom != null) {
             return ConsumptionPointEstimationResult(
                 amountEstimate = totalAmountFilled,
-                costEstimate = totalCost,
+                // Fyllinger uten pris får gjennomsnittsprisen fra dem som har
+                costEstimate = pricedCost.takeIf { pricedAmount > 0 }
+                    ?.plus((totalAmountFilled - pricedAmount) * pricedCost / pricedAmount),
                 estimatedAt = estimateTo!!,
                 estimatedFrom = estimateFrom!!,
                 odometerUnit = odoUnit
@@ -288,6 +293,11 @@ class TraversableEntries(
     fun hasNext() = cursor < sortedContent.lastIndex
     fun atLast(): TraversableEntries {
         cursor = sortedContent.lastIndex
+        return this
+    }
+
+    fun at(entry: BookEntry): TraversableEntries {
+        cursor = sortedContent.indexOf(entry)
         return this
     }
 

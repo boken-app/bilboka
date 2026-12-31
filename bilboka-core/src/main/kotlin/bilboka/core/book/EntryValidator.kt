@@ -29,6 +29,13 @@ internal fun Collection<BookEntry>.checkFuelDuplicate(odometer: Int?, amount: Do
     }
 }
 
+/** Det kan bare være én full tank per kilometerstand. */
+internal fun Collection<BookEntry>.checkFullTankDuplicate(odometer: Int?) {
+    if (odometer != null && any { it.type == EntryType.FUEL && it.isFullTank == true && it.odometer == odometer }) {
+        throw DuplicateBookEntryException("Full tank er allerede registrert ved $odometer.")
+    }
+}
+
 internal fun Collection<BookEntry>.checkMaintenanceDuplicate(item: MaintenanceItem, odometer: Int?) {
     if (odometer != null && any { it.maintenanceItem == item && it.odometer == odometer }) {
         throw DuplicateBookEntryException("${item.item} er allerede registrert ved $odometer.")

@@ -11,7 +11,8 @@ object TankEstimator {
         val lastEstimate = ConsumptionEstimator(entries).lastEstimate() ?: return null
 
         val sortedEntries = entries.sort()
-        val lastFull = sortedEntries.lastOrNull { it.isFullTank == true && it.odometer != null }
+        val fullTanks = sortedEntries.fullTanks()
+        val lastFull = sortedEntries.lastOrNull { it in fullTanks }
 
         val litersFromFull = lastFull?.let {
             entries.amountFromFullEstimatedFrom(it, lastEstimate.amountPerDistance(), currentOdo, tankVolume)

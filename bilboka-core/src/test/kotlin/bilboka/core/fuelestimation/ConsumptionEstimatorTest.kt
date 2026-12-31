@@ -175,6 +175,32 @@ class ConsumptionEstimatorTest {
         }
 
         @Test
+        fun amountOnOtherEntryTypes_isNotFuel() {
+            assertThat(
+                ConsumptionEstimator(
+                    listOf(
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { odometer } returns 1000
+                            every { isFullTank } returns true
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.MAINTENANCE
+                            every { odometer } returns 1050
+                            every { amount } returns 4.0
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { odometer } returns 1100
+                            every { amount } returns 100.0
+                            every { isFullTank } returns true
+                        },
+                    )
+                ).lastEstimate()?.amountEstimate
+            ).isEqualTo(100.0)
+        }
+
+        @Test
         fun lastEstimateWhenLastFullEntryDidNotHaveAmount() {
             assertThat(
                 ConsumptionEstimator(
@@ -537,15 +563,13 @@ class ConsumptionEstimatorTest {
             }
 
             @Test
-            fun beforeRange_shouldHaveNoEstimates() {
-                val consumptionEstimator = ConsumptionEstimator(entries)
-
-                assertThat(
-                    consumptionEstimator.estimateRange(
-                        0,
-                        100
-                    )
-                ).hasSize(0)
+            fun beforeRange_shouldUseFirstEstimate() {
+                val estimateRange = ConsumptionEstimator(entries).estimateRange(
+                    0,
+                    100
+                )
+                assertThat(estimateRange).hasSize(1)
+                assertThat(estimateRange.first().amountPerDistance()).isEqualTo(0.9)
             }
         }
 
@@ -626,6 +650,49 @@ class ConsumptionEstimatorTest {
             }
 
             @Test
+            fun estimateBeforeFirstFullTank_usesFirstEstimate() {
+                val estimate = ConsumptionEstimator(entries).continousEstimateBetween(
+                    900,
+                    950
+                )
+                assertThat(estimate?.amountEstimate).isEqualTo(45.0, offset(0.001))
+                assertThat(estimate?.isExtrapolated).isTrue()
+            }
+
+            @Test
+            fun partialFillsBetweenFullTanks_areIncluded() {
+                val estimate = ConsumptionEstimator(
+                    listOf(
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { dateTime } returns LocalDate.of(2020, 1, 1).atTime(NOON)
+                            every { odometer } returns 1000
+                            every { isFullTank } returns true
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { dateTime } returns LocalDate.of(2020, 1, 10).atTime(NOON)
+                            every { odometer } returns 1050
+                            every { amount } returns 30.0
+                            every { costNOK } returns 600.0
+                            every { isFullTank } returns false
+                        },
+                        bookEntryWhere {
+                            every { type } returns EntryType.FUEL
+                            every { dateTime } returns LocalDate.of(2020, 2, 1).atTime(NOON)
+                            every { odometer } returns 1100
+                            every { amount } returns 20.0
+                            every { costNOK } returns 400.0
+                            every { isFullTank } returns true
+                        },
+                    )
+                ).continousEstimateBetween(1000, 1100)
+
+                assertThat(estimate?.amountEstimate).isEqualTo(50.0)
+                assertThat(estimate?.costEstimate).isEqualTo(1000.0)
+            }
+
+            @Test
             fun canNotEstimate_returnsNull() {
                 val estimate = ConsumptionEstimator(
                     listOf(
@@ -661,7 +728,181 @@ class ConsumptionEstimatorTest {
     }
 
     @Nested
+    inner class Costs {
+
+        private fun fullTank(odo: Int, amount: Double?, cost: Double?) = bookEntryWhere {
+            every { type } returns EntryType.FUEL
+            every { dateTime } returns LocalDate.of(2020, 1, 1).plusDays(odo.toLong()).atTime(NOON)
+            every { odometer } returns odo
+            every { this@bookEntryWhere.amount } returns amount
+            every { costNOK } returns cost
+            every { isFullTank } returns true
+        }
+
+        private fun partialTank(odo: Int, amount: Double, cost: Double?) = bookEntryWhere {
+            every { type } returns EntryType.FUEL
+            every { dateTime } returns LocalDate.of(2020, 1, 1).plusDays(odo.toLong()).atTime(NOON)
+            every { odometer } returns odo
+            every { this@bookEntryWhere.amount } returns amount
+            every { costNOK } returns cost
+            every { isFullTank } returns false
+        }
+
+        @Test
+        fun noPrices_givesUnknownCost() {
+            val estimate = ConsumptionEstimator(
+                listOf(fullTank(1000, null, null), fullTank(1100, 10.0, null))
+            ).lastEstimate()
+
+            assertThat(estimate?.amountEstimate).isEqualTo(10.0)
+            assertThat(estimate?.costEstimate).isNull()
+            assertThat(estimate?.costPerDistance()).isNull()
+        }
+
+        @Test
+        fun somePricesMissing_usesAveragePrice() {
+            val estimate = ConsumptionEstimator(
+                listOf(
+                    fullTank(1000, null, null),
+                    partialTank(1050, 10.0, 200.0),
+                    partialTank(1070, 10.0, null),
+                    fullTank(1100, 20.0, 600.0)
+                )
+            ).lastEstimate()
+
+            // 800 kr for 30 liter, så de 10 literne uten pris koster 266,67 kr
+            assertThat(estimate?.amountEstimate).isEqualTo(40.0)
+            assertThat(estimate?.costEstimate).isEqualTo(1066.67, offset(0.01))
+        }
+
+        @Test
+        fun continous_noPrices_givesUnknownCost() {
+            val estimate = ConsumptionEstimator(
+                listOf(fullTank(1000, null, null), fullTank(1100, 10.0, null), fullTank(1200, 20.0, null))
+            ).continousEstimateBetween(1000, 1250)
+
+            assertThat(estimate?.amountEstimate).isEqualTo(40.0)
+            assertThat(estimate?.costEstimate).isNull()
+        }
+
+        @Test
+        fun continous_estimateWithoutPrice_usesAveragePriceFromOthers() {
+            val estimate = ConsumptionEstimator(
+                listOf(fullTank(1000, null, null), fullTank(1100, 10.0, 200.0), fullTank(1200, 20.0, null))
+            ).continousEstimateBetween(1000, 1250)
+
+            // 20 kr/l, også for de 20 literne uten pris og de 10 som er ekstrapolert
+            assertThat(estimate?.amountEstimate).isEqualTo(40.0)
+            assertThat(estimate?.costEstimate).isEqualTo(800.0, offset(0.001))
+        }
+    }
+
+    @Nested
+    inner class FullTanksAtSameOdometer {
+        val entries = listOf(
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { dateTime } returns LocalDate.of(2020, 1, 1).atTime(NOON)
+                every { odometer } returns 1000
+                every { isFullTank } returns true
+            },
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { dateTime } returns LocalDate.of(2020, 2, 1).atTime(NOON)
+                every { odometer } returns 1100
+                every { amount } returns 8.0
+                every { isFullTank } returns true
+            },
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { dateTime } returns LocalDate.of(2020, 2, 1).atTime(NOON.plusMinutes(5))
+                every { odometer } returns 1100
+                every { amount } returns 2.0
+                every { isFullTank } returns true
+            },
+        )
+
+        @Test
+        fun lastEstimate_countsEarlierAsPartialFill() {
+            val estimate = ConsumptionEstimator(entries).lastEstimate()
+
+            assertThat(estimate?.amountEstimate).isEqualTo(10.0)
+            assertThat(estimate?.amountPerDistance()).isEqualTo(0.1)
+        }
+
+        @Test
+        fun continousEstimate_isFinite() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(1050, 1150)?.amountEstimate)
+                .isEqualTo(10.0, offset(0.001))
+        }
+    }
+
+    @Nested
+    inner class Extrapolation {
+        val entries = listOf(
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { odometer } returns 1000
+                every { isFullTank } returns true
+            },
+            bookEntryWhere {
+                every { type } returns EntryType.FUEL
+                every { odometer } returns 1100
+                every { amount } returns 10.0
+                every { isFullTank } returns true
+            },
+        )
+
+        @Test
+        fun betweenFillings_isMeasured() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(1020, 1080)?.isExtrapolated)
+                .isFalse()
+        }
+
+        @Test
+        fun afterLastFilling_isExtrapolated() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(1050, 1150)?.isExtrapolated)
+                .isTrue()
+        }
+
+        @Test
+        fun beforeFirstFilling_isExtrapolated() {
+            assertThat(ConsumptionEstimator(entries).continousEstimateBetween(950, 1050)?.isExtrapolated)
+                .isTrue()
+        }
+
+        @Test
+        fun spotEstimate_isMeasured() {
+            assertThat(ConsumptionEstimator(entries).lastEstimate()?.isExtrapolated).isFalse()
+        }
+    }
+
+    @Nested
     inner class Units {
+
+        @Test
+        fun missingOdometerUnit_givesUnknownLitersPer10Km() {
+            assertThat(
+                ConsumptionPointEstimationResult(
+                    amountEstimate = 1.0,
+                    estimatedAt = bookEntryWhere { every { odometer } returns 10 },
+                    estimatedFrom = bookEntryWhere { every { odometer } returns 9 },
+                    odometerUnit = null
+                ).litersPer10Km()
+            ).isNull()
+        }
+
+        @Test
+        fun noDistance_givesUnknownLitersPer10Km() {
+            assertThat(
+                ContinousEstimationResult(
+                    odoStart = 10,
+                    odoEnd = 10,
+                    amountEstimate = 1.0,
+                    odometerUnit = OdometerUnit.KILOMETERS
+                ).litersPer10Km()
+            ).isNull()
+        }
 
         @Test
         fun litersPer10KmCalculatedFromKilometers() {

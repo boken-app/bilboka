@@ -12,7 +12,9 @@ data class TripSummary(
     val distanceInKilometers: Int? = null,
     val liters: Double? = null,
     val litersPer10Km: Double? = null,
-    val fuelCostNOK: Double? = null
+    val fuelCostNOK: Double? = null,
+    /** Om forbruket er anslått for strekning utenfor fyllingene */
+    val isExtrapolated: Boolean = false
 )
 
 fun Trip.summarize(estimator: ConsumptionEstimator): TripSummary {
@@ -25,10 +27,8 @@ fun Trip.summarize(estimator: ConsumptionEstimator): TripSummary {
         distanceInKilometers = odometerEnd?.minus(odometerStart)
             ?.let { unit?.convertToKilometers(it) ?: it },
         liters = consumption?.amountEstimate?.takeIf { it.isFinite() },
-        litersPer10Km = consumption
-            ?.takeIf { unit != null && it.estimationDistance() > 0 }
-            ?.litersPer10Km()?.takeIf { it.isFinite() },
-        // Estimatet gir 0 når ingen av fyllingene har pris
-        fuelCostNOK = consumption?.costEstimate?.takeIf { it.isFinite() && it > 0 }
+        litersPer10Km = consumption?.litersPer10Km(),
+        fuelCostNOK = consumption?.costEstimate?.takeIf { it.isFinite() },
+        isExtrapolated = consumption?.isExtrapolated == true
     )
 }

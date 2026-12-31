@@ -2,6 +2,7 @@ package bilboka.core
 
 import bilboka.core.book.Book
 import bilboka.core.book.BookEntryChronologyException
+import bilboka.core.book.BookEntryException
 import bilboka.core.book.DuplicateBookEntryException
 import bilboka.core.book.MaintenanceItemMissingException
 import bilboka.core.book.OdometerShouldNotBeDecreasingException
@@ -304,23 +305,59 @@ class CarBookIT : H2Test() {
 
     @Test
     fun setTankIsFullAt() {
-        book.addFuel(
+        val entry = book.addFuel(
             vehicle = vehicle,
             odoReading = 1298,
             amount = 12.4,
             costNOK = 22.43,
             source = "test"
         )
-        book.setIsFullTank(
-            vehicle = vehicle,
-            odoReading = 1298,
-        )
+        book.setIsFullTank(entry.id.value)
 
         val vehicle = vehicleService.getVehicle("xc70")
         transaction {
             assertThat(vehicle.lastEntry(EntryType.FUEL)).isNotNull
             assertThat(vehicle.lastEntry(EntryType.FUEL)?.isFullTank).isTrue
             assertThat(vehicle.lastEntry(EntryType.FUEL)?.odometer).isEqualTo(1298)
+        }
+    }
+
+    @Test
+    fun setTankIsFull_whenAlreadyFullAtSameOdometer_isDuplicate() {
+        book.addFuel(vehicle, LocalDateTime.now().minusHours(2), 1298, 40.0, 800.0, isFull = true, source = "test")
+        val topUp = book.addFuel(vehicle, LocalDateTime.now().minusHours(1), 1298, 2.0, 40.0, source = "test")
+
+        assertThrows<DuplicateBookEntryException> { book.setIsFullTank(topUp.id.value) }
+    }
+
+    @Test
+    fun setTankIsFull_twiceOnSameEntry_succeeds() {
+        val entry = book.addFuel(vehicle, odoReading = 1298, amount = 12.4, costNOK = 224.3, source = "test")
+        book.setIsFullTank(entry.id.value)
+
+        assertDoesNotThrow { book.setIsFullTank(entry.id.value) }
+    }
+
+    @Test
+    fun setTankIsFull_withoutOdometer_fails() {
+        val entry = book.addFuel(vehicle, odoReading = null, amount = 40.0, costNOK = 800.0, source = "test")
+
+        assertThrows<BookEntryException> { book.setIsFullTank(entry.id.value) }
+    }
+
+    @Test
+    fun addFullTank_whenAlreadyFullAtSameOdometer_isDuplicate() {
+        book.addFuel(vehicle, LocalDateTime.now().minusHours(2), 1298, 40.0, 800.0, isFull = true, source = "test")
+
+        assertThrows<DuplicateBookEntryException> {
+            book.addFuel(vehicle, LocalDateTime.now().minusHours(1), 1298, 2.0, 40.0, isFull = true, source = "test")
+        }
+    }
+
+    @Test
+    fun addFullTank_withoutOdometer_succeeds() {
+        assertDoesNotThrow {
+            book.addFuel(vehicle, odoReading = null, amount = 40.0, costNOK = 800.0, isFull = true, source = "test")
         }
     }
 

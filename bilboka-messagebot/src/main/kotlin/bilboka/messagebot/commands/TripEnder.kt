@@ -47,7 +47,8 @@ internal class TripEnder(
                 "🏁 Avsluttet tur '$name'. " +
                         "Kjørt $distanceInKilometers km og brukt ca. ${liters?.formatShort() ?: "(ukjent)"} liter drivstoff " +
                         "(${litersPer10Km?.format() ?: "(ukjent)"} l/mil)." +
-                        (fuelCostNOK?.let { " Beregnet kostnad: ${it.formatShort()} kr" } ?: "")
+                        (fuelCostNOK?.let { " Beregnet kostnad: ${it.formatShort()} kr." } ?: "") +
+                        (if (isExtrapolated) " Tallene er delvis anslått ut fra fyllinger før eller etter turen." else "")
             )
         } ?: sendReply("Ingen tur å avslutte for ${vehicle.name}")
     }
