@@ -5,6 +5,7 @@ import bilboka.core.book.domain.EntryType
 import io.mockk.every
 import io.mockk.mockk
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.data.Offset.offset
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 
@@ -195,6 +196,102 @@ class TankEstimatorTest {
 
         assertThat(estimate?.litersFromFull).isEqualTo(0.0)
         assertThat(estimate?.accuracy).isEqualTo(1.0)
+    }
+
+    @Test
+    fun consumptionIsAveragedOverRecentFullTanks() {
+        val entries = listOf(
+            fuel(odo = 0, amount = null, full = true),
+            fuel(odo = 500, amount = 1000.0, full = true), // Utenfor de siste fem strekningene
+            fuel(odo = 1000, amount = 40.0, full = true),
+            fuel(odo = 1500, amount = 40.0, full = true),
+            fuel(odo = 2000, amount = 40.0, full = true),
+            fuel(odo = 2500, amount = 60.0, full = true),
+            fuel(odo = 3000, amount = 20.0, full = true),
+        )
+        val estimate = TankEstimator.estimate(entries, 60.0, 3100)
+
+        // 200 liter over 2500 km
+        assertThat(estimate?.litersFromFull).isEqualTo(8.0, offset(0.001))
+    }
+
+    @Test
+    fun steadyConsumption_givesLowUncertainty() {
+        val estimate = TankEstimator.estimate(steadyEntries(), 60.0, 2500)
+
+        // Minste usikkerhet, 5 % av 40 liter
+        assertThat(estimate?.uncertaintyLiters).isEqualTo(2.0, offset(0.001))
+        assertThat(estimate?.accuracy).isGreaterThan(0.95)
+    }
+
+    @Test
+    fun varyingConsumption_givesHigherUncertaintyThanSteady() {
+        val varying = listOf(
+            fuel(odo = 0, amount = null, full = true),
+            fuel(odo = 500, amount = 30.0, full = true),
+            fuel(odo = 1000, amount = 50.0, full = true),
+            fuel(odo = 1500, amount = 30.0, full = true),
+            fuel(odo = 2000, amount = 50.0, full = true),
+        )
+        val steadyUncertainty = TankEstimator.estimate(steadyEntries(), 60.0, 2500)!!.uncertaintyLiters
+        val varyingUncertainty = TankEstimator.estimate(varying, 60.0, 2500)!!.uncertaintyLiters
+
+        // Forbruket varierer 25 % rundt snittet
+        assertThat(varyingUncertainty).isEqualTo(10.0, offset(0.001))
+        assertThat(varyingUncertainty).isGreaterThan(steadyUncertainty)
+    }
+
+    @Test
+    fun consumptionFromShortDistance_givesHighUncertainty() {
+        val entries = listOf(
+            fuel(odo = 1000, amount = null, full = true),
+            fuel(odo = 1050, amount = 4.0, full = true),
+        )
+        val estimate = TankEstimator.estimate(entries, 60.0, 1150)
+
+        // En full tank kan variere med 2 liter, som er halve mengden forbruket er målt fra
+        assertThat(estimate?.uncertaintyLiters).isEqualTo(4.0, offset(0.001))
+    }
+
+    @Test
+    fun estimateThatHadToBeCutAtEmptyTank_addsCutAmountToUncertainty() {
+        val entries = listOf(
+            fuel(odo = 1000, amount = null, full = true),
+            fuel(odo = 2000, amount = 100.0, full = true),
+            fuel(odo = 3600, amount = 120.0, full = false),
+        )
+        val estimate = TankEstimator.estimate(entries, 150.0, 3600)
+
+        // 15 % av 160 liter brukt, pluss 10 liter som gikk under tom tank
+        assertThat(estimate?.uncertaintyLiters).isEqualTo(34.0, offset(0.001))
+    }
+
+    @Test
+    fun filledMoreThanEstimatedRoom_addsExcessToUncertainty() {
+        val entries = listOf(
+            fuel(odo = 1000, amount = null, full = true),
+            fuel(odo = 1100, amount = 20.0, full = true),
+            fuel(odo = 1200, amount = 35.0, full = false),
+        )
+        val estimate = TankEstimator.estimate(entries, 60.0, 1200)
+
+        // 15 % av 20 liter brukt, pluss 15 liter mer fylt enn det var plass til
+        assertThat(estimate?.uncertaintyLiters).isEqualTo(18.0, offset(0.001))
+    }
+
+    private fun steadyEntries() = listOf(
+        fuel(odo = 0, amount = null, full = true),
+        fuel(odo = 500, amount = 40.0, full = true),
+        fuel(odo = 1000, amount = 40.0, full = true),
+        fuel(odo = 1500, amount = 40.0, full = true),
+        fuel(odo = 2000, amount = 40.0, full = true),
+    )
+
+    private fun fuel(odo: Int, amount: Double?, full: Boolean) = bookEntryWhere {
+        every { type } returns EntryType.FUEL
+        every { odometer } returns odo
+        every { this@bookEntryWhere.amount } returns amount
+        every { isFullTank } returns full
     }
 
     @Test

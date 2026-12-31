@@ -53,7 +53,8 @@ internal class TankEstimate(
             sendReply(
                 "Tank-estimat: \n" +
                         "Tanken er ${percentFull().formatShort()} % full. \n" +
-                        "Liter igjen: ${litersFromEmpty.formatShort()} \n" +
+                        "Liter igjen: ${litersFromEmpty.formatShort()}" +
+                        (if (uncertaintyLiters >= 0.5) " (± ${uncertaintyLiters.formatShort()})" else "") + " \n" +
                         "Liter til full: ${litersFromFull.formatShort()} \n" +
                         "Ca. ${distanceFromEmpty.formatShort()} ${vehicle.odometerUnit} til tom tank\n" +
                         "(Treffsikkerhet: ${accuracy.toAccuracyText()})\n"
